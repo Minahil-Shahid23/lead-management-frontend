@@ -84,12 +84,41 @@ export const setupAdmin = async (
   );
   return response.data;
 };
-
-export const getSetupStatus = async (): Promise<
-  ApiResponse<SetupStatusResponse>
-> => {
+export const getSetupStatus = async (): Promise<ApiResponse<SetupStatusResponse>> => {
   const response = await api.get<ApiResponse<SetupStatusResponse>>(
     "/auth/setup-status",
+  );
+  return response.data;
+};
+
+export const forgotPassword = async (
+  email: string,
+): Promise<ApiResponse<{ userId: string; message: string }>> => {
+  const response = await api.post<ApiResponse<{ userId: string; message: string }>>(
+    "/auth/forgot-password",
+    { email },
+  );
+  return response.data;
+};
+
+export const verifyReset = async (
+  userId: string,
+  code: string,
+): Promise<ApiResponse<{ resetToken: string }>> => {
+  const response = await api.post<ApiResponse<{ resetToken: string }>>(
+    "/auth/verify-reset",
+    { userId, code },
+  );
+  return response.data;
+};
+
+export const resetPassword = async (
+  resetToken: string,
+  newPassword: string,
+): Promise<ApiResponse<{ message: string }>> => {
+  const response = await api.post<ApiResponse<{ message: string }>>(
+    "/auth/reset-password",
+    { resetToken, newPassword },
   );
   return response.data;
 };

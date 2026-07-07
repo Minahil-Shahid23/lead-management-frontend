@@ -108,15 +108,26 @@ export default function LoginPage() {
         required
       />
 
-      <Input
-        label="Password"
-        isPassword
-        placeholder="Enter your password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        autoComplete="current-password"
-        required
-      />
+      <div>
+        <Input
+          label="Password"
+          isPassword
+          placeholder="Enter your password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          required
+        />
+        {/* Password input ke just neeche right side par link */}
+        <div className="flex justify-end mt-1.5">
+          <Link 
+            href="/forgot-password" 
+            className="text-xs font-medium text-blue-600 hover:text-blue-500 hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
+      </div>
 
       <Button
         type="submit"
