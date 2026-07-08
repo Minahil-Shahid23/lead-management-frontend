@@ -33,7 +33,7 @@ export default function VerifyResetPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+    <div className="min-h-screen flex items-center justify-center">
       <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
         <h1 className="text-2xl font-bold text-center mb-2">Verify Reset Code</h1>
         <p className="text-gray-500 text-center mb-6">

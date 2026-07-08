@@ -63,12 +63,27 @@ function VerifyOtpForm() {
     mutation.mutate(
       { userId, code },
       {
-        onSuccess: (res) => {
-          const { accessToken, refreshToken, user } = res.data;
-          setAuth(user, accessToken, refreshToken);
-          setSuccess("Verified successfully! Redirecting...");
-          setTimeout(() => router.push("/dashboard"), 1000);
-        },
+        
+        // 🔄 Is section ko check karein aur cookie wali line add kar dein:
+onSuccess: (res) => {
+  const { accessToken, refreshToken, user } = res.data;
+  
+  // 1. Purana auth context state update
+  setAuth(user, accessToken, refreshToken);
+  
+  // 💾 Token ko local storage me save karna (jo pehle se chal raha hai)
+  localStorage.setItem('token', accessToken);
+
+  // 🔥 NEW: Token ko Cookie me set karein taaki Middleware crash na ho!
+  // path=/ ka matlab hai poori website me accessible ho, max-age 24 ghante (86400 seconds)
+  document.cookie = `token=${accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
+
+  setSuccess("Verified successfully! Redirecting...");
+  
+  // Note: Ab aapko manually router.push karne ki zaroorat nahi padegi, 
+  // kyunki page refresh hote hi middleware khud hi user ke role aur setup status ke mutabiq sahi page par phek dega!
+  setTimeout(() => router.push("/dashboard"), 1000);
+},
         onError: (err: unknown) => {
           const apiErr = err as {
             response?: { data?: { message?: string; statusCode?: number } };
