@@ -2,19 +2,15 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-
-interface DaySchedule {
-  day: string;
-  enabled: boolean;
-  openTime: string;
-  closeTime: string;
-}
+import { useWorkingHours } from '@/hooks/onboarding/useWorkingHours'; // 👈 Tumhara naya folder path
+import { DaySchedule } from '@/types/onboarding';
 
 interface HoursFormProps {
   onNext: () => void;
+  onBack: () => void;
 }
 
-const INITIAL_DAYS = [
+const INITIAL_DAYS: DaySchedule[] = [
   { day: 'Monday', enabled: true, openTime: '09:00', closeTime: '17:00' },
   { day: 'Tuesday', enabled: true, openTime: '09:00', closeTime: '17:00' },
   { day: 'Wednesday', enabled: true, openTime: '09:00', closeTime: '17:00' },
@@ -24,8 +20,11 @@ const INITIAL_DAYS = [
   { day: 'Sunday', enabled: false, openTime: '09:00', closeTime: '17:00' },
 ];
 
-export default function HoursForm({ onNext }: HoursFormProps) {
+export default function HoursForm({ onNext, onBack }: HoursFormProps) {
   const [schedules, setSchedules] = useState<DaySchedule[]>(INITIAL_DAYS);
+  
+  // 🔥 TanStack Mutation Hook call ki
+  const { mutate: submitWorkingHours, isPending } = useWorkingHours();
 
   const handleToggle = (index: number) => {
     const updated = [...schedules];
@@ -41,9 +40,20 @@ export default function HoursForm({ onNext }: HoursFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Yahan console me timing metadata verify kar saktay hain
-    console.log('Business Hours Configured:', schedules);
-    onNext();
+    
+    // Payload bhejte hain jo types ke mutabiq hai
+    submitWorkingHours(
+      { workingHours: schedules }, 
+      {
+        onSuccess: (response) => {
+          console.log('Working hours saved successfully:', response.message);
+          onNext(); // Next step par shift kar jao (Team Invite)
+        },
+        onError: (error: any) => {
+          alert(error.response?.data?.message || 'Failed to update workflow timeline slots.');
+        }
+      }
+    );
   };
 
   return (
@@ -61,7 +71,6 @@ export default function HoursForm({ onNext }: HoursFormProps) {
               item.enabled ? 'border-blue-100 bg-blue-50/40' : 'border-gray-100 bg-gray-50 opacity-60'
             }`}
           >
-            {/* Day Toggle Label */}
             <div className="flex items-center gap-3">
               <input
                 type="checkbox"
@@ -72,14 +81,13 @@ export default function HoursForm({ onNext }: HoursFormProps) {
               <span className="text-sm font-semibold text-gray-800 w-24">{item.day}</span>
             </div>
 
-            {/* Time Pickers */}
             <div className="flex items-center gap-2">
               <input
                 type="time"
                 value={item.openTime}
                 disabled={!item.enabled}
                 onChange={(e) => handleTimeChange(idx, 'openTime', e.target.value)}
-                className="px-2 py-1 border border-gray-300 rounded-md text-xs bg-white text-gray-900 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                className="px-2 py-1 border border-gray-300 rounded-md text-xs bg-white text-gray-900"
               />
               <span className="text-xs text-gray-400">to</span>
               <input
@@ -87,16 +95,24 @@ export default function HoursForm({ onNext }: HoursFormProps) {
                 value={item.closeTime}
                 disabled={!item.enabled}
                 onChange={(e) => handleTimeChange(idx, 'closeTime', e.target.value)}
-                className="px-2 py-1 border border-gray-300 rounded-md text-xs bg-white text-gray-900 focus:ring-1 focus:ring-blue-500 disabled:bg-gray-100"
+                className="px-2 py-1 border border-gray-300 rounded-md text-xs bg-white text-gray-900"
               />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="pt-2">
-        <Button type="submit" className="w-full h-11 text-base font-semibold shadow-md">
-          Next: Team Invite
+      <div className="flex items-center gap-3 pt-2">
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={isPending}
+          className="w-1/3 h-11 text-sm font-medium border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition"
+        >
+          Back
+        </button>
+        <Button type="submit" disabled={isPending} className="w-2/3 h-11 text-base font-semibold shadow-md">
+          {isPending ? 'Saving Slots...' : 'Next: Team Invite'}
         </Button>
       </div>
     </form>

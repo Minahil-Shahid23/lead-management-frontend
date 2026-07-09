@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { useBusinessOnboarding } from '@/hooks/onboarding/useBusinessOnboarding'; // 👈 Tumhara naya hook link ho gaya
 import axios from 'axios';
 
 interface BusinessFormProps {
@@ -18,30 +18,7 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
   const [address, setAddress] = useState('');
   const [loadingLocation, setLoadingLocation] = useState(false);
 
-
-  // 🔄 BusinessForm.tsx ke andar Mutation ko is tarah update karein:
-const mutation = useMutation({
-  mutationFn: async (formData: any) => {
-    const token = localStorage.getItem('token'); 
-    
-    // 👈 Yahan direct backend ka poora URL (http://localhost:3000) likh dein:
-    return (await axios.patch('http://localhost:3000/api/v1/onboarding/organization', formData, {
-      headers: { 
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
-    })).data;
-  },
-  onSuccess: (res) => {
-    console.log('Backend Response:', res);
-    if (res.success) {
-      onNext(); 
-    }
-  },
-  onError: (error: any) => {
-    alert(error.response?.data?.message || error.response?.data?.error || 'Error saving organization setup!');
-  }
-});
+  const { mutate: submitBusinessInfo, isPending } = useBusinessOnboarding();
 
   const handleDetectLocation = () => {
     if (!navigator.geolocation) return alert('Geolocation not supported');
@@ -65,17 +42,28 @@ const mutation = useMutation({
   };
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return alert('Please enter your company name');
-    
-    mutation.mutate({
-      name,
-      industry,
-      companySize, 
-      timezone,
-      location: address || undefined // Map ka address 'location' string key me bhej rahe hain
-    });
-  };
+  e.preventDefault();
+  if (!name.trim()) return alert('Please enter your company name');
+  
+  // Ab payload bilkul BusinessRequest type se 100% match karega
+  submitBusinessInfo({
+    name,                // 👈 companyName ki jagah 'name' likha kyunke types mein 'name' hai
+    industry,
+    companySize, 
+    timezone,
+    location: address || undefined 
+  }, { 
+    onSuccess: (res) => {
+      console.log('Backend Response via TanStack Hook:', res);
+      if (res.success) {
+        onNext(); 
+      }
+    },
+    onError: (error: any) => {
+      alert(error.response?.data?.message || error.response?.data?.error || 'Error saving organization setup!');
+    }
+  });
+};
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 text-left">
@@ -173,10 +161,10 @@ const mutation = useMutation({
       <div className="pt-3">
         <Button 
           type="submit" 
-          disabled={mutation.isPending}
+          disabled={isPending}
           className="w-full h-11 text-base font-semibold shadow-md"
         >
-          {mutation.isPending ? 'Saving to Backend...' : 'Next: Payment'}
+          {isPending ? 'Saving to Backend...' : 'Next: Working Hour'}
         </Button>
       </div>
     </form>

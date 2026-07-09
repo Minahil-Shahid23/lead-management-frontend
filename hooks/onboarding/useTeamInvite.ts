@@ -1,0 +1,11 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import { inviteTeam } from "@/services/onboarding.services";
+import type { TeamInviteRequest, ApiResponse, TeamInviteResponse } from "@/types/onboarding";
+
+export function useTeamInvite() {
+  return useMutation<ApiResponse<TeamInviteResponse>, Error, TeamInviteRequest>({
+    mutationFn: (data) => inviteTeam(data),
+  });
+}

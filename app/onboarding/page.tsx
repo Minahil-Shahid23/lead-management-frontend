@@ -2,35 +2,34 @@
 
 import { useState } from 'react';
 import BusinessForm from '@/components/onboarding/BusinessForm';
-import PaymentForm from '@/components/onboarding/PaymentForm';
+import HoursForm from '@/components/onboarding/HoursForm'; 
 import TeamInviteForm from '@/components/onboarding/TeamInviteForm';
-import LeadImportForm from '@/components/onboarding/LeadImportForm'; // 👈 Import kiya
-import axios from 'axios';
+import PaymentForm from '@/components/onboarding/PaymentForm'; // 👈 Naya PaymentForm Import Kiya
+import { useCompleteSetup } from '@/hooks/onboarding/useCompleteSetup'; // 👈 Naya Mutation Hook
+
+// 🎯 Pipeline Steps Setup (Included PAYMENT)
+type StepType = 'ORGANIZATION' | 'WORKING_HOURS' | 'TEAM_INVITE' | 'PAYMENT' | 'COMPLETE_SETUP';
 
 export default function OnboardingPage() {
-  const [currentStep, setCurrentStep] = useState<'ORGANIZATION' | 'PAYMENT' | 'TEAM_INVITE' | 'LEAD_IMPORT' | 'COMPLETE_SETUP'>('ORGANIZATION');
-  const [isFinishing, setIsFinishing] = useState(false);
+  const [currentStep, setCurrentStep] = useState<StepType>('ORGANIZATION');
 
-  // 🏁 FINAL STEP 5 SUBMIT TRIGGER
-  const handleCompleteSetup = async () => {
-    setIsFinishing(true);
-    try {
-      const token = localStorage.getItem('token');
-      const res = await axios.post(
-        'http://localhost:3000/api/v1/onboarding/complete',
-        {},
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
+  // 🚀 Final Step Hook Integration
+  const { mutate: finalizeSetup, isPending: isFinishing } = useCompleteSetup();
 
-      if (res.data?.data?.status === 'COMPLETED') {
-        alert('Onboarding setup absolute done! Redirecting...');
-        window.location.href = '/dashboard'; // Direct proxy evaluate karega aur dashboard khul jayega
+  // 🏁 FINAL STEP SUBMIT TRIGGER
+  const handleCompleteSetup = () => {
+    finalizeSetup(undefined, {
+      onSuccess: (res) => {
+        // Backend key mapping resolution code context
+        if (res.data?.status === 'COMPLETED' || (res as any).status === 'COMPLETED') {
+          alert('Onboarding setup absolute done! Redirecting...');
+          window.location.href = '/dashboard'; 
+        }
+      },
+      onError: (err: any) => {
+        alert(err.response?.data?.message || 'Failed to complete setup gate checks.');
       }
-    } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to complete setup gate checks.');
-    } finally {
-      setIsFinishing(false);
-    }
+    });
   };
 
   return (
@@ -43,21 +42,30 @@ export default function OnboardingPage() {
       <div className="sm:mx-auto sm:w-full sm:max-w-xl">
         <div className="bg-white py-8 px-6 shadow-xl rounded-xl border border-gray-100 transition-all">
           
+          {/* Step 1: Business Organization Setup */}
           {currentStep === 'ORGANIZATION' && (
-            <BusinessForm onNext={() => setCurrentStep('PAYMENT')} />
+            <BusinessForm onNext={() => setCurrentStep('WORKING_HOURS')} />
           )}
           
-          {currentStep === 'PAYMENT' && (
-            <PaymentForm onBack={() => setCurrentStep('ORGANIZATION')} onNext={() => setCurrentStep('TEAM_INVITE')} />
+          {/* Step 2: Real Working Hours Setup */}
+          {currentStep === 'WORKING_HOURS' && (
+            <HoursForm 
+              onBack={() => setCurrentStep('ORGANIZATION')} 
+              onNext={() => setCurrentStep('TEAM_INVITE')} 
+            />
           )}
 
+          {/* Step 3: Team Invitations */}
           {currentStep === 'TEAM_INVITE' && (
-            <TeamInviteForm onNext={() => setCurrentStep('LEAD_IMPORT')} />
+            <TeamInviteForm onNext={() => setCurrentStep('PAYMENT')} /> 
           )}
 
-          {/* 🔥 Step 4: Real Lead Import Form */}
-          {currentStep === 'LEAD_IMPORT' && (
-            <LeadImportForm onNext={() => setCurrentStep('COMPLETE_SETUP')} />
+          {/* 💳 Step 4: Secure Billing Integration */}
+          {currentStep === 'PAYMENT' && (
+            <PaymentForm 
+              onBack={() => setCurrentStep('TEAM_INVITE')} 
+              onNext={() => setCurrentStep('COMPLETE_SETUP')} 
+            />
           )}
 
           {/* 🏁 Step 5: Final Verification Gate */}
@@ -70,7 +78,7 @@ export default function OnboardingPage() {
               <button 
                 onClick={handleCompleteSetup}
                 disabled={isFinishing}
-                className="w-full bg-green-600 text-white py-3 rounded-md text-base font-bold shadow-md hover:bg-green-700 transition"
+                className="w-full bg-green-600 text-white py-3 rounded-md text-base font-bold shadow-md hover:bg-green-700 transition disabled:opacity-50"
               >
                 {isFinishing ? 'Initializing Dashboard...' : 'Finish & Launch CRM 🚀'}
               </button>

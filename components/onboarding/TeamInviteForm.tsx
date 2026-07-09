@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import axios from 'axios';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { useTeamInvite } from '@/hooks/onboarding/useTeamInvite';
 
 interface TeamInviteFormProps {
   onNext: () => void;
@@ -15,61 +15,66 @@ interface InviteInput {
 }
 
 export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
-  // Shuru me ek khali row dikhayen ge input ke liye
   const [invites, setInvites] = useState<InviteInput[]>([{ email: '', fullName: '' }]);
-  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  // ➕ Naya Agent add karne ke liye row barhana
+  // 🚀 TanStack Hook shadiyane bajate hue hazir hai
+  const { mutate: sendTeamInvites, isPending } = useTeamInvite();
+
   const addInviteField = () => {
     if (invites.length >= 20) return alert('You can invite a maximum of 20 members at once.');
     setInvites([...invites, { email: '', fullName: '' }]);
   };
 
-  // ❌ Kisi row ko delete karna
   const removeInviteField = (index: number) => {
     const updated = invites.filter((_, i) => i !== index);
     setInvites(updated);
   };
 
-  // ✍️ Input change handle karna
   const handleInputChange = (index: number, field: keyof InviteInput, value: string) => {
     const updated = [...invites];
     updated[index][field] = value;
-    setInvites(updated);
+    setInvites(updated); // 👈 Yahan ab koi setSchedules nahi hai, perfectly safe!
   };
 
-  // 🚀 Form Submit Function
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
+ const handleSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
+  setError('');
 
-    // Filter out completely empty rows if any
-    const validInvites = invites.filter(inv => inv.email.trim() !== '');
+  const validInvites = invites.filter(inv => inv.email.trim() !== '');
+  
+  // 🎯 Yeh log laga kar browser ke console (F12) mein check karo click ke baad:
+  console.log("Valid Invites Array:", validInvites);
 
-    try {
-      const token = localStorage.getItem('token');
-      
-      // Shakir ke standard endpoint par POST request bhejna
-      const res = await axios.post(
-        'http://localhost:3000/api/v1/onboarding/team',
-        { invites: validInvites }, // Agar ye array khali [] bhi hoga, toh backend isey skip maan lega
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
-      );
+  if (validInvites.length === 0) {
+    console.log("Bypassing API because validInvites is empty!");
+    onNext();
+    return;
+  }
+  
+  // ... baqi mutation call
 
-      if (res.status === 200 || res.status === 409) {
-        // Note: 409 ka matlab partial success hai (kuch emails conflict me hain par baqi ho gaye)
-        onNext(); // Hamein direct Step 4 (Lead Import) par le jaye ga
+    // 🚀 Payload structure jo backend ko chahiye
+    const payload = {
+      invites: validInvites.map(inv => ({
+        email: inv.email,
+        fullName: inv.fullName
+      }))
+    };
+
+    console.log("Sending payload to backend:", payload);
+
+    // TanStack Query ke zariye hit
+    sendTeamInvites(payload, {
+      onSuccess: (res) => {
+        console.log('Backend response success:', res);
+        onNext(); 
+      },
+      onError: (err: any) => {
+        console.error("Mutation error details:", err);
+        setError(err.response?.data?.message || 'Failed to process team invitations.');
       }
-    } catch (err: any) {
-      console.error(err);
-      setError(err.response?.data?.message || 'Failed to process team invitations.');
-    } finally {
-      setIsLoading(false);
-    }
+    });
   };
 
   return (
@@ -98,6 +103,7 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
                   placeholder="John Doe"
                   value={invite.fullName}
                   onChange={(e) => handleInputChange(index, 'fullName', e.target.value)}
+                  required={invite.email.trim() !== ''} // Agar email likhi ho toh name zaroori hai
                 />
               </div>
               <div className="flex-1">
@@ -122,7 +128,6 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
           ))}
         </div>
 
-        {/* ➕ Add More Row Button */}
         <button
           type="button"
           onClick={addInviteField}
@@ -131,14 +136,13 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
           + Add Another Member
         </button>
 
-        {/* Action Buttons */}
         <div className="pt-3">
           <Button
             type="submit"
-            isLoading={isLoading}
+            isLoading={isPending}
             className="w-full h-11 text-base font-semibold shadow-md bg-blue-600 hover:bg-blue-700 text-white"
           >
-            {invites.some(i => i.email !== '') ? 'Invite & Continue' : 'Skip Team Invite ⏭️'}
+            {invites.some(i => i.email.trim() !== '') ? 'Invite & Continue' : 'Skip Team Invite ⏭️'}
           </Button>
         </div>
       </form>
