@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { useBusinessOnboarding } from '@/hooks/onboarding/useBusinessOnboarding'; // 👈 Tumhara naya hook link ho gaya
+import { useBusinessOnboarding } from '@/hooks/onboarding/useBusinessOnboarding';
 import axios from 'axios';
 
 interface BusinessFormProps {
@@ -42,47 +42,43 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
   };
 
   const handleSubmit = (e: React.FormEvent) => {
-  e.preventDefault();
-  if (!name.trim()) return alert('Please enter your company name');
-  
-  // Ab payload bilkul BusinessRequest type se 100% match karega
-  submitBusinessInfo({
-    name,                // 👈 companyName ki jagah 'name' likha kyunke types mein 'name' hai
-    industry,
-    companySize, 
-    timezone,
-    location: address || undefined 
-  }, { 
-    onSuccess: (res) => {
-      console.log('Backend Response via TanStack Hook:', res);
-      if (res.success) {
-        onNext(); 
+    e.preventDefault();
+    if (!name.trim()) return alert('Please enter your company name');
+
+    submitBusinessInfo({
+      name,
+      industry,
+      companySize,
+      timezone,
+      location: address || undefined
+    }, {
+      onSuccess: (res) => {
+        if (res.success) {
+          onNext();
+        }
+      },
+      onError: (error: any) => {
+        alert(error.response?.data?.message || error.response?.data?.error || 'Error saving organization setup!');
       }
-    },
-    onError: (error: any) => {
-      alert(error.response?.data?.message || error.response?.data?.error || 'Error saving organization setup!');
-    }
-  });
-};
+    });
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 text-left">
       {/* Company Name */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-1.5">Company Name</label>
-        <Input
-          type="text"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Hatz Solutions"
-          required
-        />
-      </div>
+      <Input
+        label="Company Name"
+        type="text"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="e.g. Hatz Solutions"
+        required
+      />
 
-      {/* Location Row Layout */}
+      {/* Location */}
       <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-1.5">Business Location</label>
-        <div className="flex gap-2 items-center">
+        <label className="block text-sm font-medium text-text-secondary mb-1.5">Business Location</label>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="flex-1">
             <Input
               type="text"
@@ -95,15 +91,14 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
             type="button"
             onClick={handleDetectLocation}
             disabled={loadingLocation}
-            className="h-10 px-4 bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 text-xs font-bold rounded-md whitespace-nowrap transition-all shadow-sm"
+            className="shrink-0 h-10 px-4 bg-border-light hover:bg-border border border-border text-text-secondary text-xs font-bold rounded-lg whitespace-nowrap transition-colors"
           >
-            {loadingLocation ? 'Detecting...' : '📍 Detect Me'}
+            {loadingLocation ? 'Detecting...' : 'Detect Location'}
           </button>
         </div>
 
-        {/* Map view */}
         {address && (
-          <div className="mt-3 border border-gray-200 rounded-lg overflow-hidden h-[180px] shadow-inner">
+          <div className="mt-3 border border-border-light rounded-lg overflow-hidden h-[180px]">
             <iframe
               width="100%"
               height="100%"
@@ -116,25 +111,23 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
       </div>
 
       {/* Industry */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 mb-1.5">Industry</label>
-        <Input
-          type="text"
-          value={industry}
-          onChange={(e) => setIndustry(e.target.value)}
-          placeholder="e.g. Technology"
-          required
-        />
-      </div>
+      <Input
+        label="Industry"
+        type="text"
+        value={industry}
+        onChange={(e) => setIndustry(e.target.value)}
+        placeholder="e.g. Technology"
+        required
+      />
 
-      {/* Multi-column Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Company Size + Timezone */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Company Size</label>
+          <label className="block text-sm font-medium text-text-secondary mb-1.5">Company Size</label>
           <select
             value={companySize}
             onChange={(e) => setCompanySize(e.target.value)}
-            className="w-full h-10 px-3 border border-gray-300 rounded-md shadow-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            className="w-full rounded-lg border border-border px-3 py-2.5 text-sm text-text bg-surface focus:outline-none focus:ring-2 focus:ring-primary-ring"
           >
             <option value="ONE_TO_TEN">1 - 10 employees</option>
             <option value="ELEVEN_TO_FIFTY">11 - 50 employees</option>
@@ -145,11 +138,11 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
         </div>
 
         <div>
-          <label className="block text-sm font-semibold text-gray-700 mb-1.5">Timezone</label>
+          <label className="block text-sm font-medium text-text-secondary mb-1.5">Timezone</label>
           <select
             value={timezone}
             onChange={(e) => setTimezone(e.target.value)}
-            className="w-full h-10 px-3 border border-gray-300 rounded-md shadow-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+            className="w-full rounded-lg border border-border px-3 py-2.5 text-sm text-text bg-surface focus:outline-none focus:ring-2 focus:ring-primary-ring"
           >
             <option value="Asia/Karachi">Asia/Karachi (PKT)</option>
             <option value="UTC">UTC</option>
@@ -157,14 +150,16 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
         </div>
       </div>
 
-      {/* Action Button Loader Sync */}
-      <div className="pt-3">
-        <Button 
-          type="submit" 
+      {/* Submit */}
+      <div className="pt-2">
+        <Button
+          type="submit"
+          fullWidth
           disabled={isPending}
-          className="w-full h-11 text-base font-semibold shadow-md"
+          isLoading={isPending}
+          className="h-11 text-base font-semibold"
         >
-          {isPending ? 'Saving to Backend...' : 'Next: Working Hour'}
+          {isPending ? 'Saving...' : 'Next: Working Hours'}
         </Button>
       </div>
     </form>

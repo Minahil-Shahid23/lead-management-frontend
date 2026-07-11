@@ -2,8 +2,6 @@ import { api } from "@/lib/axios";
 
 import type {
   ApiResponse,
-  RegisterRequest,
-  RegisterResponse,
   LoginRequest,
   LoginResponse,
   VerifyEmailRequest,
@@ -16,17 +14,9 @@ import type {
   SetupRequest,
   SetupResponse,
   SetupStatusResponse,
+  ResendOtpRequest,
+  ResendOtpResponse,
 } from "@/types/auth";
-
-export const registerUser = async (
-  data: RegisterRequest,
-): Promise<ApiResponse<RegisterResponse>> => {
-  const response = await api.post<ApiResponse<RegisterResponse>>(
-    "/auth/register",
-    data,
-  );
-  return response.data;
-};
 
 export const loginUser = async (
   data: LoginRequest,
@@ -87,6 +77,16 @@ export const setupAdmin = async (
 export const getSetupStatus = async (): Promise<ApiResponse<SetupStatusResponse>> => {
   const response = await api.get<ApiResponse<SetupStatusResponse>>(
     "/auth/setup-status",
+  );
+  return response.data;
+};
+
+export const resendOtp = async (
+  data: ResendOtpRequest,
+): Promise<ApiResponse<ResendOtpResponse>> => {
+  const response = await api.post<ApiResponse<ResendOtpResponse>>(
+    "/auth/resend-otp",
+    data,
   );
   return response.data;
 };

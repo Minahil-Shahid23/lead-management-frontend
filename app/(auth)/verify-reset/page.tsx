@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { OtpInput } from '@/components/ui/OtpInput';
 import {Button} from '@/components/ui/Button';
 import {Alert} from '@/components/ui/Alert';
 import { verifyReset } from '@/services/auth.services';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 
-export default function VerifyResetPage() {
+function VerifyResetForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const userId = searchParams.get('userId') || '';
@@ -33,32 +34,44 @@ export default function VerifyResetPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center mb-2">Verify Reset Code</h1>
-        <p className="text-gray-500 text-center mb-6">
+    <>
+      {error && <Alert type="error" message={error} />}
+
+      <div className="text-center">
+        <h2 className="text-lg font-semibold text-text">Verify Reset Code</h2>
+        <p className="mt-1 text-sm text-text-muted">
           Enter the 6-digit code sent to your email
         </p>
-
-        {error && <Alert type="error" message={error} />}
-
-
-
-        <form onSubmit={handleSubmit} className="space-y-6 mt-4">
-          <OtpInput value={code} onChange={setCode} />
-
-<Button type="submit" isLoading={loading} className="w-full">
-  Verify Code
-</Button>
-        </form>
-
-        <p className="text-center mt-4 text-sm text-gray-600">
-          Did not receive code?{' '}
-          <a href="/forgot-password" className="text-blue-600 hover:underline">
-            Resend
-          </a>
-        </p>
       </div>
-    </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <OtpInput value={code} onChange={setCode} />
+
+        <Button type="submit" fullWidth isLoading={loading}>
+          Verify Code
+        </Button>
+      </form>
+
+      <p className="text-center text-sm text-text-secondary">
+        Did not receive code?{' '}
+        <a href="/forgot-password" className="text-primary hover:underline">
+          Resend
+        </a>
+      </p>
+    </>
+  );
+}
+
+export default function VerifyResetPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-8">
+          <LoadingSpinner />
+        </div>
+      }
+    >
+      <VerifyResetForm />
+    </Suspense>
   );
 }

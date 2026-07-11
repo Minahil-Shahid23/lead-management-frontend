@@ -12,7 +12,7 @@ const sizeMap = {
 export function LoadingSpinner({ size = "md", className = "" }: LoadingSpinnerProps) {
   return (
     <svg
-      className={`animate-spin ${sizeMap[size]} ${className}`}
+      className={`animate-spin text-primary ${sizeMap[size]} ${className}`}
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"

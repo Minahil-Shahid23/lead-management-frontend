@@ -1,14 +1,14 @@
-
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {Input} from '@/components/ui/Input';
 import {Button} from '@/components/ui/Button';
 import {Alert} from '@/components/ui/Alert';
 import { resetPassword } from '@/services/auth.services';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 
-export default function ResetPasswordPage() {
+function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const resetToken = searchParams.get('token') || '';
@@ -44,47 +44,61 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center mb-2">Reset Password</h1>
-        <p className="text-gray-500 text-center mb-6">
+    <>
+      {error && <Alert type="error" message={error} />}
+      {success && <Alert type="success" message={success} />}
+
+      <div className="text-center">
+        <h2 className="text-lg font-semibold text-text">Reset Password</h2>
+        <p className="mt-1 text-sm text-text-muted">
           Enter your new password
         </p>
-
-        {error && <Alert type="error" message={error} />}
-        {success && <Alert type="success" message={success} />}
-
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-          <Input
-            label="New Password"
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Enter new password"
-            required
-          />
-
-          <Input
-            label="Confirm Password"
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Confirm new password"
-            required
-          />
-
-          <Button type="submit" isLoading={loading} className="w-full">
-            Reset Password
-          </Button>
-        </form>
-
-        <p className="text-center mt-4 text-sm text-gray-600">
-          Remember your password?{' '}
-          <a href="/login" className="text-blue-600 hover:underline">
-            Login
-          </a>
-        </p>
       </div>
-    </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <Input
+          label="New Password"
+          type="password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder="Enter new password"
+          required
+        />
+
+        <Input
+          label="Confirm Password"
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder="Confirm new password"
+          required
+        />
+
+        <Button type="submit" fullWidth isLoading={loading}>
+          Reset Password
+        </Button>
+      </form>
+
+      <p className="text-center text-sm text-text-secondary">
+        Remember your password?{' '}
+        <a href="/login" className="text-primary hover:underline">
+          Login
+        </a>
+      </p>
+    </>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-8">
+          <LoadingSpinner />
+        </div>
+      }
+    >
+      <ResetPasswordForm />
+    </Suspense>
   );
 }

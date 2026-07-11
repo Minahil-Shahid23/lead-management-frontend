@@ -8,9 +8,13 @@ export async function proxy(request: NextRequest) {
 
   if (
     pathname.startsWith('/login') || 
-    pathname.startsWith('/register') || 
     pathname.startsWith('/verify-otp') ||
-    pathname.startsWith('/setup')
+    pathname.startsWith('/setup') ||
+    pathname.startsWith('/accept-invite') ||
+    pathname.startsWith('/invite') ||
+    pathname.startsWith('/forgot-password') ||
+    pathname.startsWith('/reset-password') ||
+    pathname.startsWith('/verify-reset')
   ) {
     return NextResponse.next();
   }
@@ -30,19 +34,19 @@ export async function proxy(request: NextRequest) {
     }
 
     if (userRole === 'ADMIN') {
-      const res = await fetch('http://localhost:3000/api/v1/onboarding', {
+      const res = await fetch('http://localhost:3001/api/v1/onboarding', {
         headers: { Authorization: `Bearer ${token}` }
       });
       
       const resData = await res.json();
-      const onboardingStatus = resData?.data?.status; // 'IN_PROGRESS' ya 'COMPLETED'
+      const onboardingStatus = resData?.data?.status;
 
       if (onboardingStatus === 'COMPLETED' && pathname.startsWith('/onboarding')) {
         return NextResponse.redirect(new URL('/dashboard', request.url));
       }
 
       if (onboardingStatus !== 'COMPLETED' && pathname.startsWith('/dashboard')) {
-        return NextResponse.redirect(new URL('/onboarding', request.url));
+        return NextResponse.redirect(new URL('/onboarding/business-details', request.url));
       }
       
     }

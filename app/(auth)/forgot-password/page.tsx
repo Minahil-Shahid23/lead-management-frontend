@@ -32,19 +32,12 @@ export default function ForgotPasswordPage() {
     }
   };
 
- return (
-  <div className="min-h-[80vh] flex items-center justify-center  px-4">
-    
-    <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md h-auto border border-gray-100">
-      <h2 className="text-2xl font-bold text-center text-gray-900 mb-2">Forgot Password</h2>
-      <p className="text-gray-500 text-center text-sm mb-6">
-        Enter your email to receive a reset code
-      </p>
-
+  return (
+    <>
       {error && <Alert type="error" message={error} />}
       {success && <Alert type="success" message={success} />}
 
-      <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <Input
           label="Email"
           type="email"
@@ -54,18 +47,17 @@ export default function ForgotPasswordPage() {
           required
         />
 
-        <Button type="submit" isLoading={loading} className="w-full">
+        <Button type="submit" fullWidth isLoading={loading}>
           Send Reset Code
         </Button>
       </form>
 
-      <p className="text-center mt-6 text-sm text-gray-600">
+      <p className="text-center text-sm text-text-secondary">
         Remember your password?{' '}
-        <a href="/login" className="text-blue-600 hover:underline font-medium">
+        <a href="/login" className="text-primary hover:underline font-medium">
           Login
         </a>
       </p>
-    </div>
-  </div>
-);
+    </>
+  );
 }

@@ -2,12 +2,11 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { useWorkingHours } from '@/hooks/onboarding/useWorkingHours'; // 👈 Tumhara naya folder path
+import { useWorkingHours } from '@/hooks/onboarding/useWorkingHours';
 import { DaySchedule } from '@/types/onboarding';
 
 interface HoursFormProps {
   onNext: () => void;
-  onBack: () => void;
 }
 
 const INITIAL_DAYS: DaySchedule[] = [
@@ -20,10 +19,9 @@ const INITIAL_DAYS: DaySchedule[] = [
   { day: 'Sunday', enabled: false, openTime: '09:00', closeTime: '17:00' },
 ];
 
-export default function HoursForm({ onNext, onBack }: HoursFormProps) {
+export default function HoursForm({ onNext }: HoursFormProps) {
   const [schedules, setSchedules] = useState<DaySchedule[]>(INITIAL_DAYS);
-  
-  // 🔥 TanStack Mutation Hook call ki
+
   const { mutate: submitWorkingHours, isPending } = useWorkingHours();
 
   const handleToggle = (index: number) => {
@@ -40,35 +38,33 @@ export default function HoursForm({ onNext, onBack }: HoursFormProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Payload bhejte hain jo types ke mutabiq hai
+
     submitWorkingHours(
-      { workingHours: schedules }, 
+      { workingHours: schedules },
       {
         onSuccess: (response) => {
-          console.log('Working hours saved successfully:', response.message);
-          onNext(); // Next step par shift kar jao (Team Invite)
+          onNext();
         },
         onError: (error: any) => {
-          alert(error.response?.data?.message || 'Failed to update workflow timeline slots.');
+          alert(error.response?.data?.message || 'Failed to update working hours.');
         }
       }
     );
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 text-left">
+    <form onSubmit={handleSubmit} className="space-y-5 text-left">
       <div>
-        <h3 className="text-lg font-bold text-gray-900">Business Hours</h3>
-        <p className="text-xs text-gray-500 mt-0.5">Configure your operating weekly availability timeline slots.</p>
+        <h3 className="text-lg font-bold text-text">Business Hours</h3>
+        <p className="text-xs text-text-muted mt-0.5">Configure your operating weekly availability.</p>
       </div>
 
-      <div className="space-y-3 max-h-[320px] overflow-y-auto pr-1">
+      <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
         {schedules.map((item, idx) => (
-          <div 
-            key={item.day} 
-            className={`flex items-center justify-between p-3 border rounded-lg transition-all ${
-              item.enabled ? 'border-blue-100 bg-blue-50/40' : 'border-gray-100 bg-gray-50 opacity-60'
+          <div
+            key={item.day}
+            className={`flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 border rounded-lg transition-colors gap-2 sm:gap-3 ${
+              item.enabled ? 'border-primary-light bg-primary-light/30' : 'border-border-light bg-border-light/50 opacity-60'
             }`}
           >
             <div className="flex items-center gap-3">
@@ -76,43 +72,41 @@ export default function HoursForm({ onNext, onBack }: HoursFormProps) {
                 type="checkbox"
                 checked={item.enabled}
                 onChange={() => handleToggle(idx)}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 cursor-pointer"
+                className="w-4 h-4 text-primary border-border rounded focus:ring-primary-ring cursor-pointer"
               />
-              <span className="text-sm font-semibold text-gray-800 w-24">{item.day}</span>
+              <span className="text-sm font-semibold text-text w-24">{item.day}</span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 pl-7 sm:pl-0">
               <input
                 type="time"
                 value={item.openTime}
                 disabled={!item.enabled}
                 onChange={(e) => handleTimeChange(idx, 'openTime', e.target.value)}
-                className="px-2 py-1 border border-gray-300 rounded-md text-xs bg-white text-gray-900"
+                className="px-2 py-1.5 border border-border rounded-lg text-xs bg-surface text-text disabled:opacity-50"
               />
-              <span className="text-xs text-gray-400">to</span>
+              <span className="text-xs text-text-muted">to</span>
               <input
                 type="time"
                 value={item.closeTime}
                 disabled={!item.enabled}
                 onChange={(e) => handleTimeChange(idx, 'closeTime', e.target.value)}
-                className="px-2 py-1 border border-gray-300 rounded-md text-xs bg-white text-gray-900"
+                className="px-2 py-1.5 border border-border rounded-lg text-xs bg-surface text-text disabled:opacity-50"
               />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="flex items-center gap-3 pt-2">
-        <button
-          type="button"
-          onClick={onBack}
+      <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+        <Button
+          type="submit"
+          fullWidth
           disabled={isPending}
-          className="w-1/3 h-11 text-sm font-medium border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 transition"
+          isLoading={isPending}
+          className="h-11 text-base font-semibold"
         >
-          Back
-        </button>
-        <Button type="submit" disabled={isPending} className="w-2/3 h-11 text-base font-semibold shadow-md">
-          {isPending ? 'Saving Slots...' : 'Next: Team Invite'}
+          {isPending ? 'Saving...' : 'Next: Team Invite'}
         </Button>
       </div>
     </form>

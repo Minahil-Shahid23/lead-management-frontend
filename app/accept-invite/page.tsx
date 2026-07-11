@@ -8,6 +8,7 @@ import {
   acceptInvitation,
 } from "@/services/invitation.services";
 import { Input } from "@/components/ui/Input";
+import PhoneInput from "@/components/ui/PhoneInput";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -20,6 +21,7 @@ function AcceptInviteForm() {
 
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
   const [invitedEmail, setInvitedEmail] = useState("");
   const [invitedRole, setInvitedRole] = useState<"ADMIN" | "SALES_AGENT" | "">("");
   const [error, setError] = useState("");
@@ -111,7 +113,12 @@ function AcceptInviteForm() {
     setIsSubmitting(true);
 
     try {
-      await acceptInvitation({ token, password, fullName: fullName.trim() });
+      await acceptInvitation({
+        token,
+        password,
+        fullName: fullName.trim(),
+        ...(phone && { phone }),
+      });
       setSuccess("Account created successfully! Redirecting to login...");
       setTimeout(() => router.push("/login"), 2000);
     } catch (err: unknown) {
@@ -132,12 +139,12 @@ function AcceptInviteForm() {
       {success && <Alert type="success" message={success} />}
 
       <div className="space-y-1.5">
-        <label className="block text-sm font-medium text-gray-700">Email</label>
+        <label className="block text-sm font-medium text-text-secondary">Email</label>
         <input
           type="email"
           value={invitedEmail}
           disabled
-          className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm text-gray-500"
+          className="block w-full rounded-lg border border-border bg-border-light px-3 py-2.5 text-sm text-text-muted"
         />
       </div>
 
@@ -160,6 +167,13 @@ function AcceptInviteForm() {
         required
       />
 
+      <PhoneInput
+        label="Phone Number"
+        value={phone}
+        onChange={setPhone}
+        placeholder="3001234567"
+      />
+
       <Button type="submit" fullWidth isLoading={isSubmitting}>
         Accept Invitation
       </Button>
@@ -169,11 +183,11 @@ function AcceptInviteForm() {
 
 export default function AcceptInvitePage() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-xl bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
+      <div className="w-full max-w-md space-y-6 rounded-xl bg-surface p-8 shadow-lg">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900">LeadFlow CRM</h1>
-          <p className="mt-1 text-sm text-gray-500">Accept Invitation</p>
+          <h1 className="text-2xl font-bold text-text">LeadFlow CRM</h1>
+          <p className="mt-1 text-sm text-text-muted">Accept Invitation</p>
         </div>
         <Suspense
           fallback={

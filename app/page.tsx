@@ -15,7 +15,7 @@ export default function Home() {
   }, [isAuthenticated, isLoading, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="flex min-h-screen items-center justify-center bg-bg">
       <LoadingSpinner size="lg" />
     </div>
   );

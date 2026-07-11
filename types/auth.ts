@@ -15,19 +15,6 @@ export interface ApiResponse<T> {
   timestamp: string;
 }
 
-/* Register */
-
-export interface RegisterRequest {
-  fullName: string;
-  email: string;
-  password: string;
-}
-
-export interface RegisterResponse {
-  userId: string;
-  message: string;
-}
-
 /* Login */
 
 export interface LoginRequest {
@@ -86,14 +73,27 @@ export interface SetupRequest {
   email: string;
   password: string;
   fullName: string;
+  phone?: string;
 }
 
 export interface SetupResponse {
+  userId: string;
   message: string;
 }
 
 export interface SetupStatusResponse {
   setupComplete: boolean;
+}
+
+/* Resend OTP */
+
+export interface ResendOtpRequest {
+  userId: string;
+  purpose: "LOGIN" | "REGISTER" | "FORGOT_PASSWORD";
+}
+
+export interface ResendOtpResponse {
+  message: string;
 }
 
 /* Invitations */
@@ -127,6 +127,7 @@ export interface AcceptInvitationRequest {
   token: string;
   password: string;
   fullName: string;
+  phone?: string;
 }
 
 export interface AcceptInvitationResponse {

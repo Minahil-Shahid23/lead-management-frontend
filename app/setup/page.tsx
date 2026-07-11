@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth-store";
 import { setupAdmin, getSetupStatus } from "@/services/auth.services";
 import { Input } from "@/components/ui/Input";
+import PhoneInput from "@/components/ui/PhoneInput";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -15,6 +16,8 @@ export default function SetupPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [checkingStatus, setCheckingStatus] = useState(true);
@@ -29,8 +32,7 @@ export default function SetupPage() {
           return;
         }
       } catch {
-        router.replace("/login");
-        return;
+        // Backend unreachable — show setup form anyway
       }
       setCheckingStatus(false);
     };
@@ -39,7 +41,7 @@ export default function SetupPage() {
 
   if (authLoading || checkingStatus) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+      <div className="flex min-h-screen items-center justify-center bg-bg">
         <LoadingSpinner size="lg" />
       </div>
     );
@@ -75,13 +77,15 @@ export default function SetupPage() {
     setIsSubmitting(true);
 
     try {
-      await setupAdmin({
+      const res = await setupAdmin({
         fullName: fullName.trim(),
         email: email.trim().toLowerCase(),
         password,
+        ...(phone && { phone }),
       });
-      setSuccess("Admin account created successfully! Redirecting to login...");
-      setTimeout(() => router.push("/login"), 2000);
+      const userId = res.data?.userId;
+      setSuccess("Admin account created! Redirecting to verify your email...");
+      setTimeout(() => router.push(`/verify-otp?userId=${userId}&purpose=setup`), 2000);
     } catch (err: unknown) {
       const apiErr = err as {
         response?: { data?: { message?: string; statusCode?: number } };
@@ -102,11 +106,11 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
-      <div className="w-full max-w-md space-y-6 rounded-xl bg-white p-8 shadow-lg">
+    <div className="flex min-h-screen items-center justify-center bg-bg px-4 py-12">
+      <div className="w-full max-w-md space-y-6 rounded-xl bg-surface p-8 shadow-lg">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900">LeadFlow CRM</h1>
-          <p className="mt-1 text-sm text-gray-500">Initial Setup</p>
+          <h1 className="text-2xl font-bold text-text">LeadFlow CRM</h1>
+          <p className="mt-1 text-sm text-text-muted">Initial Setup</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -132,6 +136,14 @@ export default function SetupPage() {
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             required
+          />
+
+          <PhoneInput
+            label="Phone Number"
+            value={phone}
+            onChange={(val) => { setPhone(val); setPhoneError(''); }}
+            placeholder="3001234567"
+            error={phoneError}
           />
 
           <Input

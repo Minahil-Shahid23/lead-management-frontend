@@ -29,8 +29,7 @@ export default function LoginPage() {
           return;
         }
       } catch {
-        router.replace("/setup");
-        return;
+        // Backend unreachable — show login form anyway; submit will fail with a clear error
       }
       setCheckingSetup(false);
     };
@@ -118,11 +117,10 @@ export default function LoginPage() {
           autoComplete="current-password"
           required
         />
-        {/* Password input ke just neeche right side par link */}
         <div className="flex justify-end mt-1.5">
-          <Link 
-            href="/forgot-password" 
-            className="text-xs font-medium text-blue-600 hover:text-blue-500 hover:underline"
+          <Link
+            href="/forgot-password"
+            className="text-xs font-medium text-primary hover:underline"
           >
             Forgot password?
           </Link>
@@ -137,11 +135,8 @@ export default function LoginPage() {
         Sign In
       </Button>
 
-      <p className="text-center text-sm text-gray-500">
-        Don&apos;t have an account?{" "}
-        <Link href="/register" className="font-medium text-blue-600 hover:text-blue-500">
-          Create one
-        </Link>
+      <p className="text-center text-sm text-text-muted">
+        Contact your admin for an invitation.
       </p>
     </form>
   );

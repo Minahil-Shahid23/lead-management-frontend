@@ -69,22 +69,23 @@ export function OtpInput({ value, onChange, error, disabled }: OtpInputProps) {
               onChange={(e) => handleChange(i, e.target.value)}
               onKeyDown={(e) => handleKeyDown(i, e)}
               className={`
-                h-12 w-10 rounded-lg border text-center text-lg font-semibold
-                transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500
+                h-11 w-9 rounded-lg border text-center text-lg font-semibold
+                transition-colors focus:outline-none focus:ring-2 focus:ring-primary-ring
+                sm:h-12 sm:w-10
                 ${
                   isFilled
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-gray-300"
+                    ? "border-primary bg-primary-light"
+                    : "border-border"
                 }
-                ${disabled ? "bg-gray-100 cursor-not-allowed" : ""}
-                ${error ? "border-red-300" : ""}
+                ${disabled ? "bg-border-light cursor-not-allowed" : ""}
+                ${error ? "border-error" : ""}
               `}
               aria-label={`Digit ${i + 1}`}
             />
           );
         })}
       </div>
-      {error && <p className="text-center text-sm text-red-600">{error}</p>}
+      {error && <p className="text-center text-sm text-error">{error}</p>}
     </div>
   );
 }

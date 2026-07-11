@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { useTeamInvite } from '@/hooks/onboarding/useTeamInvite';
+import { Alert } from '@/components/ui/Alert';
 
 interface TeamInviteFormProps {
   onNext: () => void;
@@ -18,7 +19,6 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
   const [invites, setInvites] = useState<InviteInput[]>([{ email: '', fullName: '' }]);
   const [error, setError] = useState('');
 
-  // 🚀 TanStack Hook shadiyane bajate hue hazir hai
   const { mutate: sendTeamInvites, isPending } = useTeamInvite();
 
   const addInviteField = () => {
@@ -34,27 +34,20 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
   const handleInputChange = (index: number, field: keyof InviteInput, value: string) => {
     const updated = [...invites];
     updated[index][field] = value;
-    setInvites(updated); // 👈 Yahan ab koi setSchedules nahi hai, perfectly safe!
+    setInvites(updated);
   };
 
- const handleSubmit = (e: React.FormEvent) => {
-  e.preventDefault();
-  setError('');
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
 
-  const validInvites = invites.filter(inv => inv.email.trim() !== '');
-  
-  // 🎯 Yeh log laga kar browser ke console (F12) mein check karo click ke baad:
-  console.log("Valid Invites Array:", validInvites);
+    const validInvites = invites.filter(inv => inv.email.trim() !== '');
 
-  if (validInvites.length === 0) {
-    console.log("Bypassing API because validInvites is empty!");
-    onNext();
-    return;
-  }
-  
-  // ... baqi mutation call
+    if (validInvites.length === 0) {
+      onNext();
+      return;
+    }
 
-    // 🚀 Payload structure jo backend ko chahiye
     const payload = {
       invites: validInvites.map(inv => ({
         email: inv.email,
@@ -62,16 +55,11 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
       }))
     };
 
-    console.log("Sending payload to backend:", payload);
-
-    // TanStack Query ke zariye hit
     sendTeamInvites(payload, {
-      onSuccess: (res) => {
-        console.log('Backend response success:', res);
-        onNext(); 
+      onSuccess: () => {
+        onNext();
       },
       onError: (err: any) => {
-        console.error("Mutation error details:", err);
         setError(err.response?.data?.message || 'Failed to process team invitations.');
       }
     });
@@ -80,34 +68,30 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
   return (
     <div className="space-y-5 text-left">
       <div>
-        <h3 className="text-lg font-bold text-gray-900">Invite Your Team</h3>
-        <p className="text-xs text-gray-500 mt-0.5">
-          Add your sales agents to the organization. You can skip this by clicking next without entering emails.
+        <h3 className="text-lg font-bold text-text">Invite Your Team</h3>
+        <p className="text-xs text-text-muted mt-0.5">
+          Add your sales agents to the organization. You can skip this by clicking next.
         </p>
       </div>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-600 text-xs p-3 rounded-md">
-          {error}
-        </div>
-      )}
+      {error && <Alert type="error" message={error} />}
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-3 max-h-[300px] overflow-y-auto pr-1">
           {invites.map((invite, index) => (
-            <div key={index} className="flex gap-2 items-end border-b border-gray-50 pb-3 last:border-0">
+            <div key={index} className="flex flex-col gap-2 sm:flex-row sm:items-end border-b border-border-light pb-3 last:border-0">
               <div className="flex-1">
-                <label className="block text-xs font-semibold text-gray-600 mb-1">Full Name</label>
+                <label className="block text-xs font-medium text-text-secondary mb-1">Full Name</label>
                 <Input
                   type="text"
                   placeholder="John Doe"
                   value={invite.fullName}
                   onChange={(e) => handleInputChange(index, 'fullName', e.target.value)}
-                  required={invite.email.trim() !== ''} // Agar email likhi ho toh name zaroori hai
+                  required={invite.email.trim() !== ''}
                 />
               </div>
               <div className="flex-1">
-                <label className="block text-xs font-semibold text-gray-600 mb-1">Email Address</label>
+                <label className="block text-xs font-medium text-text-secondary mb-1">Email Address</label>
                 <Input
                   type="email"
                   placeholder="agent@company.com"
@@ -119,9 +103,12 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
                 <button
                   type="button"
                   onClick={() => removeInviteField(index)}
-                  className="p-2 text-gray-400 hover:text-red-500 transition mb-1 text-sm"
+                  className="p-2 text-text-muted hover:text-error transition-colors shrink-0"
+                  aria-label="Remove member"
                 >
-                  ✕
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
                 </button>
               )}
             </div>
@@ -131,18 +118,22 @@ export default function TeamInviteForm({ onNext }: TeamInviteFormProps) {
         <button
           type="button"
           onClick={addInviteField}
-          className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 transition"
+          className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 transition-colors"
         >
-          + Add Another Member
+          <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          Add Another Member
         </button>
 
-        <div className="pt-3">
+        <div className="pt-2">
           <Button
             type="submit"
+            fullWidth
             isLoading={isPending}
-            className="w-full h-11 text-base font-semibold shadow-md bg-blue-600 hover:bg-blue-700 text-white"
+            className="h-11 text-base font-semibold"
           >
-            {invites.some(i => i.email.trim() !== '') ? 'Invite & Continue' : 'Skip Team Invite ⏭️'}
+            {invites.some(i => i.email.trim() !== '') ? 'Invite & Continue' : 'Skip Team Invite'}
           </Button>
         </div>
       </form>
