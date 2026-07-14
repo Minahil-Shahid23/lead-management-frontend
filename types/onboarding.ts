@@ -58,18 +58,18 @@ export interface TeamInviteResponse {
 // 4. Payment Form Types
 export interface PaymentRequest {
   planId: string;       // E.g., "BASIC", "PREMIUM", "ENTERPRISE"
-  paymentMethodId?: string; // Agar Stripe/Card elements use kar rahe ho
+  paymentMethodId?: string; 
 }
 
 export interface PaymentResponse {
   success: boolean;
   message: string;
-  clientSecret?: string; // Agar Stripe integration hai toh kaam ayega
+  clientSecret?: string; 
 }
 
 // 4. Payment Form Types
 export interface CheckoutSessionRequest {
-  tier: string; // E.g., 'PRO'
+  tier: string; 
 }
 
 export interface CheckoutSessionResponse {

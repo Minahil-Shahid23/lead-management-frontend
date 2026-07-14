@@ -17,7 +17,7 @@ export default function WorkingHoursPage() {
       const res = await api.get('/onboarding');
       return res.data.data;
     },
-    staleTime: 30000,
+    staleTime: 0,
     retry: false,
   });
 

@@ -34,7 +34,7 @@ export async function proxy(request: NextRequest) {
     }
 
     if (userRole === 'ADMIN') {
-      const res = await fetch('http://localhost:3001/api/v1/onboarding', {
+      const res = await fetch('http://localhost:3000/api/v1/onboarding', {
         headers: { Authorization: `Bearer ${token}` }
       });
       
