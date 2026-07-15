@@ -172,7 +172,7 @@ export default function PhoneInput({
             onClick={() => { setIsOpen(!isOpen); setSearch(''); }}
             className={`
               flex h-11 w-full items-center justify-between gap-1.5
-              rounded-lg border bg-bg px-2.5 py-2 text-sm text-text
+              rounded-lg border bg-surface px-2.5 py-2 text-sm text-text
               transition-colors focus:outline-none focus:ring-2 focus:ring-primary-ring
               ${isOpen ? 'border-primary ring-2 ring-primary-ring' : 'border-border'}
             `}
