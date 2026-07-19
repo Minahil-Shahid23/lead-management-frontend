@@ -96,7 +96,7 @@ export default function ForgotPasswordPage() {
       const response = await forgotPassword(email);
       setSuccess('OTP sent to your email!');
       setTimeout(() => {
-        router.push(`/verify-reset?userId=${response.data.userId}`);
+        router.push(`/verify-reset?userId=${response.data?.userId}`);
       }, 1500);
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Something went wrong');

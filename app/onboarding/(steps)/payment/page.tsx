@@ -15,7 +15,7 @@ export default function PaymentPage() {
     queryKey: ['onboarding-state'],
     queryFn: async () => {
       const res = await api.get('/onboarding');
-      return res.data.data;
+      return res.data?.data;
     },
     staleTime: 30000,
     retry: false,

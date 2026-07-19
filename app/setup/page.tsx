@@ -167,10 +167,10 @@
 
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
+import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth-store";
-import { setupAdmin, getSetupStatus } from "@/services/auth.services";
+import { setupAdmin } from "@/services/auth.services";
 import { Input } from "@/components/ui/Input";
 import PhoneInput from "@/components/ui/PhoneInput";
 import { Button } from "@/components/ui/Button";
@@ -212,26 +212,9 @@ export default function SetupPage() {
   const [phoneError, setPhoneError] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [checkingStatus, setCheckingStatus] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    const check = async () => {
-      try {
-        const res = await getSetupStatus();
-        if (res.data.setupComplete) {
-          router.replace("/login");
-          return;
-        }
-      } catch {
-        // Backend unreachable — show setup form anyway
-      }
-      setCheckingStatus(false);
-    };
-    check();
-  }, [router]);
-
-  if (authLoading || checkingStatus) {
+  if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <LoadingSpinner size="lg" />
@@ -276,18 +259,18 @@ export default function SetupPage() {
         ...(phone && { phone }),
       });
       const userId = res.data?.userId;
+      const emailSent = res.data?.emailSent !== false;
       setSuccess("Admin account created! Redirecting to verify your email...");
-      setTimeout(() => router.push(`/verify-otp?userId=${userId}&purpose=setup`), 2000);
+      const params = new URLSearchParams({ userId: userId ?? "", purpose: "setup" });
+      if (!emailSent) params.set("emailFailed", "true");
+      setTimeout(() => router.push(`/verify-otp?${params.toString()}`), 2000);
     } catch (err: unknown) {
       const apiErr = err as {
         response?: { data?: { message?: string; statusCode?: number } };
       };
       const msg = apiErr?.response?.data?.message || "Setup failed";
       const code = apiErr?.response?.data?.statusCode;
-      if (code === 403) {
-        setError("Setup has already been completed. Redirecting...");
-        setTimeout(() => router.push("/login"), 1500);
-      } else if (code === 409) {
+      if (code === 409) {
         setError("An account with this email already exists");
       } else {
         setError(msg);
@@ -310,9 +293,9 @@ export default function SetupPage() {
 
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-8">
-            <h1 className="text-2xl font-semibold text-text">Set up your workspace</h1>
+            <h1 className="text-2xl font-semibold text-text">Create your organization</h1>
             <p className="mt-1.5 text-sm text-text-secondary">
-              Create the admin account to get LeadFlow CRM started.
+              Create an admin account and organization to get started.
             </p>
           </div>
 

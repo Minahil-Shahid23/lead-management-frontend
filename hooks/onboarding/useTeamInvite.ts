@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { inviteTeam } from "@/services/onboarding.services";
-import type { TeamInviteRequest, ApiResponse, TeamInviteResponse } from "@/types/onboarding";
+import type { ApiResponse } from "@/types/api";
+import type { TeamInviteRequest, TeamInviteResponse } from "@/types/onboarding";
 
 export function useTeamInvite() {
   const queryClient = useQueryClient();

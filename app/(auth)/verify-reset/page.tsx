@@ -103,7 +103,7 @@ function VerifyResetForm() {
 
     try {
       const response = await verifyReset(userId, code);
-      const resetToken = response.data.resetToken;
+      const resetToken = response.data?.resetToken;
       router.push(`/reset-password?token=${resetToken}`);
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Invalid or expired code');

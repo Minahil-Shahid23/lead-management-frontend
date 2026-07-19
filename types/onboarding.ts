@@ -1,11 +1,3 @@
-// lms-frontend/types/onboarding.ts
-
-export interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-}
-
 // 1. Business Info Form Types (Updated with form fields)
 export interface BusinessRequest {
   name: string;          // Backend validation ya payload schemas ke mutabiq keys alignment

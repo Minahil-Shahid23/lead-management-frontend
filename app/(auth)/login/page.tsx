@@ -1,155 +1,12 @@
-// "use client";
-
-// import { useState, FormEvent, useEffect } from "react";
-// import { useRouter } from "next/navigation";
-// import Link from "next/link";
-// import { useLogin } from "@/hooks/useLogin";
-// import { useGuestGuard } from "@/hooks/useAuth";
-// import { getSetupStatus } from "@/services/auth.services";
-// import { Input } from "@/components/ui/Input";
-// import { Button } from "@/components/ui/Button";
-// import { Alert } from "@/components/ui/Alert";
-// import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
-
-// export default function LoginPage() {
-//   const router = useRouter();
-//   const { isLoading: authLoading } = useGuestGuard();
-//   const [checkingSetup, setCheckingSetup] = useState(true);
-//   const [email, setEmail] = useState("");
-//   const [password, setPassword] = useState("");
-//   const [error, setError] = useState("");
-//   const loginMutation = useLogin();
-
-//   useEffect(() => {
-//     const check = async () => {
-//       try {
-//         const res = await getSetupStatus();
-//         if (!res.data.setupComplete) {
-//           router.replace("/setup");
-//           return;
-//         }
-//       } catch {
-//         // Backend unreachable — show login form anyway; submit will fail with a clear error
-//       }
-//       setCheckingSetup(false);
-//     };
-//     check();
-//   }, [router]);
-
-//   if (authLoading || checkingSetup) {
-//     return (
-//       <div className="flex justify-center py-8">
-//         <LoadingSpinner />
-//       </div>
-//     );
-//   }
-
-//   function validate(): string | null {
-//     if (!email.trim()) return "Email is required";
-//     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "Invalid email format";
-//     if (!password) return "Password is required";
-//     return null;
-//   }
-
-//   function handleSubmit(e: FormEvent) {
-//     e.preventDefault();
-//     setError("");
-
-//     const validationError = validate();
-//     if (validationError) {
-//       setError(validationError);
-//       return;
-//     }
-
-//     loginMutation.mutate(
-//       { email: email.trim().toLowerCase(), password },
-//       {
-//         onSuccess: (res) => {
-//           if (res.data?.userId) {
-//             router.push(
-//               `/verify-otp?userId=${res.data.userId}&purpose=login`,
-//             );
-//           }
-//         },
-//         onError: (err: unknown) => {
-//           const apiErr = err as {
-//             response?: { data?: { message?: string; statusCode?: number } };
-//           };
-//           const code = apiErr?.response?.data?.statusCode;
-//           const msg = apiErr?.response?.data?.message || "Login failed";
-//           if (code === 403) {
-//             setError(
-//               "Your email has not been verified yet. Please check your email for the verification code.",
-//             );
-//           } else if (code === 401) {
-//             setError("Invalid email or password");
-//           } else {
-//             setError(msg);
-//           }
-//         },
-//       },
-//     );
-//   }
-
-//   return (
-//     <form onSubmit={handleSubmit} className="space-y-4">
-//       {error && (
-//         <Alert type="error" message={error} onClose={() => setError("")} />
-//       )}
-
-//       <Input
-//         label="Email"
-//         type="email"
-//         placeholder="example@gmail.com"
-//         value={email}
-//         onChange={(e) => setEmail(e.target.value)}
-//         autoComplete="email"
-//         required
-//       />
-
-//       <div>
-//         <Input
-//           label="Password"
-//           isPassword
-//           placeholder="Enter your password"
-//           value={password}
-//           onChange={(e) => setPassword(e.target.value)}
-//           autoComplete="current-password"
-//           required
-//         />
-//         <div className="flex justify-end mt-1.5">
-//           <Link
-//             href="/forgot-password"
-//             className="text-xs font-medium text-primary hover:underline"
-//           >
-//             Forgot password?
-//           </Link>
-//         </div>
-//       </div>
-
-//       <Button
-//         type="submit"
-//         fullWidth
-//         isLoading={loginMutation.isPending}
-//       >
-//         Sign In
-//       </Button>
-
-//       <p className="text-center text-sm text-text-muted">
-//         Contact your admin for an invitation.
-//       </p>
-//     </form>
-//   );
-// }
-
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
+import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLogin } from "@/hooks/useLogin";
-import { useGuestGuard } from "@/hooks/useAuth";
-import { getSetupStatus } from "@/services/auth.services";
+import { useGuestGuard, useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/axios";
+import { STEP_ROUTE } from "@/lib/onboarding-steps";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
@@ -174,29 +31,13 @@ function LockIcon() {
 export default function LoginPage() {
   const router = useRouter();
   const { isLoading: authLoading } = useGuestGuard();
-  const [checkingSetup, setCheckingSetup] = useState(true);
+  const { setAuth } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const loginMutation = useLogin();
 
-  useEffect(() => {
-    const check = async () => {
-      try {
-        const res = await getSetupStatus();
-        if (!res.data.setupComplete) {
-          router.replace("/setup");
-          return;
-        }
-      } catch {
-        // Backend unreachable — show login form anyway; submit will fail with a clear error
-      }
-      setCheckingSetup(false);
-    };
-    check();
-  }, [router]);
-
-  if (authLoading || checkingSetup) {
+  if (authLoading) {
     return (
       <div className="flex justify-center py-8">
         <LoadingSpinner />
@@ -224,11 +65,28 @@ export default function LoginPage() {
     loginMutation.mutate(
       { email: email.trim().toLowerCase(), password },
       {
-        onSuccess: (res) => {
-          if (res.data?.userId) {
-            router.push(
-              `/verify-otp?userId=${res.data.userId}&purpose=login`,
-            );
+        onSuccess: async (res) => {
+          if (!res.data) {
+            setError("Login failed: no data received");
+            return;
+          }
+          const { accessToken, refreshToken, user } = res.data;
+
+          setAuth(user, accessToken, refreshToken);
+          localStorage.setItem('token', accessToken);
+          document.cookie = `token=${accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
+
+          try {
+            const onboardingRes = await api.get('/onboarding');
+            const onboarding = onboardingRes.data?.data;
+            if (onboarding.status === 'COMPLETED' || onboarding.currentStep === 'DONE') {
+              router.push('/dashboard');
+            } else {
+              const route = STEP_ROUTE[onboarding.currentStep as string] || '/onboarding/business-details';
+              router.push(route);
+            }
+          } catch {
+            router.push('/dashboard');
           }
         },
         onError: (err: unknown) => {
@@ -302,7 +160,9 @@ export default function LoginPage() {
         </Button>
 
         <p className="text-center text-sm text-text-muted">
-          Contact your admin for an invitation.
+          <Link href="/setup" className="font-medium text-primary hover:underline">
+            Create a new organization
+          </Link>
         </p>
       </form>
     </div>

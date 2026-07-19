@@ -267,8 +267,10 @@ function AcceptInviteForm() {
     const validate = async () => {
       try {
         const res = await validateInvitationToken(token);
-        setInvitedEmail(res.data.email);
-        setInvitedRole(res.data.role);
+        if (res.data) {
+          setInvitedEmail(res.data.email);
+          setInvitedRole(res.data.role);
+        }
       } catch (err: unknown) {
         const apiErr = err as {
           response?: { data?: { message?: string } };

@@ -1,6 +1,6 @@
 import { api } from "@/lib/axios";
+import type { ApiResponse } from "@/types/api";
 import type {
-  ApiResponse,
   BusinessRequest,
   BusinessResponse,
   WorkingHoursRequest,

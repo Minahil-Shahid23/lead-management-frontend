@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { saveWorkingHours } from "@/services/onboarding.services";
-import type { WorkingHoursRequest, ApiResponse, WorkingHoursResponse } from "@/types/onboarding";
+import type { ApiResponse } from "@/types/api";
+import type { WorkingHoursRequest, WorkingHoursResponse } from "@/types/onboarding";
 
 export function useWorkingHours() {
   const queryClient = useQueryClient();

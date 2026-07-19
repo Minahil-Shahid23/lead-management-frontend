@@ -7,14 +7,6 @@ export interface User {
   lastLoginAt: string | null;
 }
 
-export interface ApiResponse<T> {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: T;
-  timestamp: string;
-}
-
 /* Login */
 
 export interface LoginRequest {
@@ -23,8 +15,9 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  userId: string;
-  message: string;
+  accessToken: string;
+  refreshToken: string;
+  user: User;
 }
 
 /* OTP Verification */
@@ -36,8 +29,6 @@ export interface OtpVerificationRequest {
 
 export type VerifyEmailRequest = OtpVerificationRequest;
 
-export type VerifyLoginOtpRequest = OtpVerificationRequest;
-
 /* Auth Success Response */
 
 export interface AuthTokensResponse {
@@ -47,8 +38,6 @@ export interface AuthTokensResponse {
 }
 
 export type VerifyEmailResponse = AuthTokensResponse;
-
-export type VerifyLoginOtpResponse = AuthTokensResponse;
 
 /* Refresh Token */
 
@@ -78,6 +67,7 @@ export interface SetupRequest {
 
 export interface SetupResponse {
   userId: string;
+  emailSent: boolean;
   message: string;
 }
 

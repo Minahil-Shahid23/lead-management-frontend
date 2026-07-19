@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createCheckoutSession, skipPayment } from "@/services/onboarding.services";
-import type { CheckoutSessionRequest, ApiResponse, CheckoutSessionResponse, SkipPaymentResponse } from "@/types/onboarding";
+import type { ApiResponse } from "@/types/api";
+import type { CheckoutSessionRequest, CheckoutSessionResponse, SkipPaymentResponse } from "@/types/onboarding";
 
 // Hook 1: Stripe Redirect Pipeline
 export function useCheckoutSession() {

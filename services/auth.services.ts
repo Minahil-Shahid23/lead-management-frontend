@@ -2,12 +2,12 @@ import { api } from "@/lib/axios";
 
 import type {
   ApiResponse,
+} from "@/types/api";
+import type {
   LoginRequest,
   LoginResponse,
   VerifyEmailRequest,
   VerifyEmailResponse,
-  VerifyLoginOtpRequest,
-  VerifyLoginOtpResponse,
   RefreshRequest,
   RefreshResponse,
   LogoutRequest,
@@ -33,16 +33,6 @@ export const verifyEmail = async (
 ): Promise<ApiResponse<VerifyEmailResponse>> => {
   const response = await api.post<ApiResponse<VerifyEmailResponse>>(
     "/auth/verify-email",
-    data,
-  );
-  return response.data;
-};
-
-export const verifyLoginOtp = async (
-  data: VerifyLoginOtpRequest,
-): Promise<ApiResponse<VerifyLoginOtpResponse>> => {
-  const response = await api.post<ApiResponse<VerifyLoginOtpResponse>>(
-    "/auth/verify-login",
     data,
   );
   return response.data;
