@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,13 @@ import axios from 'axios';
 
 interface BusinessFormProps {
   onNext: () => void;
+}
+
+interface NominatimSuggestion {
+  place_id: number;
+  display_name: string;
+  lat: string;
+  lon: string;
 }
 
 function LocationPinIcon() {
@@ -27,8 +34,83 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
   const [timezone, setTimezone] = useState('Asia/Karachi');
   const [address, setAddress] = useState('');
   const [loadingLocation, setLoadingLocation] = useState(false);
+  
+  // Address autocomplete states
+  const [suggestions, setSuggestions] = useState<NominatimSuggestion[]>([]);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const locationInputRef = useRef<HTMLDivElement>(null);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const { mutate: submitBusinessInfo, isPending } = useBusinessOnboarding();
+
+  // Fetch address suggestions from Nominatim API with debounce
+  const fetchAddressSuggestions = useCallback(async (query: string) => {
+    if (!query.trim() || query.length < 3) {
+      setSuggestions([]);
+      setShowSuggestions(false);
+      return;
+    }
+
+    setIsLoadingSuggestions(true);
+    try {
+      const response = await axios.get(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5`
+      );
+      setSuggestions(response.data);
+      setShowSuggestions(response.data.length > 0);
+    } catch (error) {
+      console.error('Error fetching address suggestions:', error);
+      setSuggestions([]);
+      setShowSuggestions(false);
+    } finally {
+      setIsLoadingSuggestions(false);
+    }
+  }, []);
+
+  // Debounced input handler
+  const handleAddressChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setAddress(value);
+    
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    debounceTimerRef.current = setTimeout(() => {
+      fetchAddressSuggestions(value);
+    }, 300);
+  };
+
+  // Handle suggestion selection
+  const handleSuggestionClick = (suggestion: NominatimSuggestion) => {
+    setAddress(suggestion.display_name);
+    setShowSuggestions(false);
+    setSuggestions([]);
+  };
+
+  // Click outside handler to close dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (locationInputRef.current && !locationInputRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleDetectLocation = () => {
     if (!navigator.geolocation) return alert('Geolocation not supported');
@@ -95,15 +177,51 @@ export default function BusinessForm({ onNext }: BusinessFormProps) {
       {/* Location */}
       <div>
         <label className="block text-sm font-medium text-text-secondary mb-1.5">Business Location</label>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="flex-1">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center" ref={locationInputRef}>
+          <div className="flex-1 relative">
             <Input
               type="text"
               value={address}
-              onChange={(e) => setAddress(e.target.value)}
+              onChange={handleAddressChange}
+              onFocus={() => {
+                if (suggestions.length > 0) setShowSuggestions(true);
+              }}
               placeholder="Type address or detect..."
               leftIcon={<LocationPinIcon />}
             />
+            
+            {/* Suggestions Dropdown */}
+            {showSuggestions && (
+              <div className="absolute z-50 w-full mt-1 bg-white border border-border-light rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                {isLoadingSuggestions ? (
+                  <div className="flex items-center justify-center py-3 text-sm text-text-secondary">
+                    <svg className="animate-spin h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    Loading suggestions...
+                  </div>
+                ) : suggestions.length > 0 ? (
+                  suggestions.map((suggestion) => (
+                    <button
+                      key={suggestion.place_id}
+                      type="button"
+                      onClick={() => handleSuggestionClick(suggestion)}
+                      className="w-full text-left px-4 py-2.5 text-sm text-text hover:bg-gray-50 transition-colors border-b border-border-light last:border-b-0"
+                    >
+                      <div className="flex items-start gap-2">
+                        <LocationPinIcon />
+                        <span className="truncate">{suggestion.display_name}</span>
+                      </div>
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-4 py-3 text-sm text-text-secondary">
+                    No suggestions found
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <Button
             type="button"
