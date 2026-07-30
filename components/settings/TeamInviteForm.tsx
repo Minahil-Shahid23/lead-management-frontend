@@ -153,7 +153,6 @@ export default function TeamInviteForm({ onSuccess, isSettingsMode = false }: Te
                 className="px-3 py-2 border border-border rounded-lg text-sm bg-surface text-text focus:outline-none focus:ring-2 focus:ring-primary-ring"
               >
                 <option value="SALES_AGENT">Sales Agent</option>
-                <option value="ADMIN">Admin</option>
               </select>
             </div>
             {invites.length > 1 && (
