@@ -5,8 +5,8 @@ export interface User {
   role: "ADMIN" | "SALES_AGENT";
   isEmailVerified: boolean;
   lastLoginAt: string | null;
+  organizationId: string | null;
 }
-
 /* Login */
 
 export interface LoginRequest {
