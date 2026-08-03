@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/query-client";
 import { useSessionRestore } from "@/hooks/useAuth";
-import { refreshToken as refreshTokenApi } from "@/services/auth.services";
+import { api } from "@/lib/axios";
 import { useAuthStore } from "@/store/auth-store";
 
 function AuthInitializer({ children }: { children: React.ReactNode }) {
@@ -13,43 +13,19 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const clearSession = () => {
-      document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      localStorage.removeItem("token");
-      useAuthStore.getState().clearAuth();
-    };
-
     const handlePageshow = async (event: PageTransitionEvent) => {
       if (!event.persisted) return;
 
-      const { isAuthenticated } = useAuthStore.getState();
-
-      if (!isAuthenticated) {
-        clearSession();
-        router.replace("/login");
-        return;
-      }
-
-      const storedRefreshToken = sessionStorage.getItem("refreshToken");
-      if (!storedRefreshToken) {
-        clearSession();
-        router.replace("/login");
-        return;
-      }
-
       try {
-        const response = await refreshTokenApi({ refreshToken: storedRefreshToken });
-        const newAccess = response.data?.accessToken;
-        const newRefresh = response.data?.refreshToken;
-        if (!newAccess || !newRefresh) {
-          clearSession();
-          router.replace("/login");
-          return;
-        }
-        useAuthStore.getState().setTokens(newAccess, newRefresh);
+        // A bfcache-restored page may hold stale client state. Re-validate
+        // against the cookie-based session: /users/me succeeds only when the
+        // httpOnly cookies are still valid (the axios interceptor transparently
+        // refreshes an expired access token first). If it fails, clear state and
+        // bounce to login.
+        await api.get("/users/me");
         window.location.reload();
       } catch {
-        clearSession();
+        useAuthStore.getState().clearAuth();
         router.replace("/login");
       }
     };

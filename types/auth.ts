@@ -15,8 +15,6 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
   user: User;
 }
 
@@ -32,29 +30,10 @@ export type VerifyEmailRequest = OtpVerificationRequest;
 /* Auth Success Response */
 
 export interface AuthTokensResponse {
-  accessToken: string;
-  refreshToken: string;
   user: User;
 }
 
 export type VerifyEmailResponse = AuthTokensResponse;
-
-/* Refresh Token */
-
-export interface RefreshRequest {
-  refreshToken: string;
-}
-
-export interface RefreshResponse {
-  accessToken: string;
-  refreshToken: string;
-}
-
-/* Logout */
-
-export interface LogoutRequest {
-  refreshToken: string;
-}
 
 /* Setup Wizard */
 

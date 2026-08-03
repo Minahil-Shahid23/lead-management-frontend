@@ -66,13 +66,13 @@ export default function LoginPage() {
       { email: email.trim().toLowerCase(), password },
       {
         onSuccess: async (res) => {
-          if (!res.data) {
+          if (!res.data?.user) {
             setError("Login failed: no data received");
             return;
           }
-          const { accessToken, refreshToken, user } = res.data;
+          const { user } = res.data;
 
-          setAuth(user, accessToken, refreshToken);
+          setAuth(user);
 
           try {
             const onboardingRes = await api.get('/onboarding');

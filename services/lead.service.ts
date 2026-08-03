@@ -98,7 +98,9 @@ export const importLeads = async (
   const formData = new FormData();
   formData.append("file", file);
   formData.append("columnMapping", JSON.stringify(columnMapping));
-  const response = await api.post<ApiResponse<any>>("/leads/import", formData);
+  const response = await api.post<ApiResponse<any>>("/leads/import", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
   return response.data;
 };
 
