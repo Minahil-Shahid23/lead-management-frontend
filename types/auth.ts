@@ -68,6 +68,7 @@ export interface SetupRequest {
 export interface SetupResponse {
   userId: string;
   emailSent: boolean;
+  expiresAt?: string;
   message: string;
 }
 
@@ -84,6 +85,7 @@ export interface ResendOtpRequest {
 
 export interface ResendOtpResponse {
   message: string;
+  expiresAt?: string;
 }
 
 /* Invitations */

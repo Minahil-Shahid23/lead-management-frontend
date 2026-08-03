@@ -73,8 +73,6 @@ export default function LoginPage() {
           const { accessToken, refreshToken, user } = res.data;
 
           setAuth(user, accessToken, refreshToken);
-          localStorage.setItem('token', accessToken);
-          document.cookie = `token=${accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
 
           try {
             const onboardingRes = await api.get('/onboarding');

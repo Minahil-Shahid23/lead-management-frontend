@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { capturePublicLead } from "@/services/lead.service";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
-export default function PublicLeadCapturePage() {
+function PublicLeadCaptureForm() {
   const searchParams = useSearchParams();
   const organizationId = searchParams.get("orgId");
 
@@ -109,5 +109,19 @@ export default function PublicLeadCapturePage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function PublicLeadCapturePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center py-8">
+          <LoadingSpinner />
+        </div>
+      }
+    >
+      <PublicLeadCaptureForm />
+    </Suspense>
   );
 }

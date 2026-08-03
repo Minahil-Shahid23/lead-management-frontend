@@ -94,9 +94,17 @@ export default function ForgotPasswordPage() {
 
     try {
       const response = await forgotPassword(email);
+      const userId = response.data?.userId;
+      const expiresAt = response.data?.expiresAt;
       setSuccess('OTP sent to your email!');
+      if (userId) {
+        const expiryMs = expiresAt
+          ? new Date(expiresAt).getTime()
+          : Date.now() + 10 * 60 * 1000;
+        sessionStorage.setItem(`otpExpiresAt:${userId}:forgot-password`, String(expiryMs));
+      }
       setTimeout(() => {
-        router.push(`/verify-reset?userId=${response.data?.userId}`);
+        router.push(`/verify-reset?userId=${userId}`);
       }, 1500);
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Something went wrong');

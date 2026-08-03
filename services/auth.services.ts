@@ -83,8 +83,8 @@ export const resendOtp = async (
 
 export const forgotPassword = async (
   email: string,
-): Promise<ApiResponse<{ userId: string; message: string }>> => {
-  const response = await api.post<ApiResponse<{ userId: string; message: string }>>(
+): Promise<ApiResponse<{ userId: string; message: string; expiresAt?: string }>> => {
+  const response = await api.post<ApiResponse<{ userId: string; message: string; expiresAt?: string }>>(
     "/auth/forgot-password",
     { email },
   );

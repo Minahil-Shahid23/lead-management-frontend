@@ -91,6 +91,17 @@ export const deleteLead = async (id: string): Promise<ApiResponse<any>> => {
   return response.data;
 };
 
+export const importLeads = async (
+  file: File,
+  columnMapping: Record<string, string>,
+): Promise<ApiResponse<any>> => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("columnMapping", JSON.stringify(columnMapping));
+  const response = await api.post<ApiResponse<any>>("/leads/import", formData);
+  return response.data;
+};
+
 export const getAgents = async (): Promise<ApiResponse<any>> => {
   const response = await api.get<ApiResponse<any>>("/users", {
     params: { role: "SALES_AGENT" },

@@ -55,6 +55,7 @@ export function useSessionRestore() {
             fullName: string;
             role: "ADMIN" | "SALES_AGENT";
             isActive: boolean;
+            organizationId?: string;
           };
         }>("/users/me");
 
@@ -69,6 +70,7 @@ export function useSessionRestore() {
             role: userData.role,
             isEmailVerified: userData.isActive,
             lastLoginAt: null,
+            organizationId: userData.organizationId || null,
           },
           newAccess,
           newRefresh,

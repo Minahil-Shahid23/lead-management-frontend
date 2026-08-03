@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
@@ -33,6 +34,8 @@ interface LeadFormProps {
 }
 
 export function LeadForm({ initialData, onSubmit, onCancel, isPending, mode }: LeadFormProps) {
+  const { user } = useAuth();
+  const isSalesAgent = user?.role === "SALES_AGENT" && mode === "edit";
   const { data: agentsData } = useAgents();
   const agents = agentsData?.data || [];
 
@@ -79,44 +82,7 @@ export function LeadForm({ initialData, onSubmit, onCancel, isPending, mode }: L
         <Alert type="error" message={formError} onClose={() => setFormError("")} />
       )}
 
-      <Input
-        label="Full Name"
-        type="text"
-        placeholder="e.g. John Doe"
-        value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
-        required
-      />
-
-      <Input
-        label="Email"
-        type="email"
-        placeholder="john@example.com"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-
-      <Input
-        label="Phone"
-        type="tel"
-        placeholder="+1 (555) 000-0000"
-        value={phone}
-        onChange={(e) => setPhone(e.target.value)}
-      />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Select
-          label="Source"
-          value={source}
-          onChange={(e) => setSource(e.target.value)}
-        >
-          {SOURCE_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ")}
-            </option>
-          ))}
-        </Select>
-
+      {isSalesAgent ? (
         <Select
           label="Status"
           value={status}
@@ -128,33 +94,86 @@ export function LeadForm({ initialData, onSubmit, onCancel, isPending, mode }: L
             </option>
           ))}
         </Select>
-      </div>
+      ) : (
+        <>
+          <Input
+            label="Full Name"
+            type="text"
+            placeholder="e.g. John Doe"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            required
+          />
 
-      <Select
-        label="Assigned Agent"
-        value={assignedToUserId}
-        onChange={(e) => setAssignedToUserId(e.target.value)}
-      >
-        <option value="">Unassigned</option>
-        {agents.map((agent: { id: string; fullName: string }) => (
-          <option key={agent.id} value={agent.id}>
-            {agent.fullName}
-          </option>
-        ))}
-      </Select>
+          <Input
+            label="Email"
+            type="email"
+            placeholder="john@example.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
 
-      <div className="space-y-1.5">
-        <label className="block text-sm font-medium text-text-secondary">
-          Notes
-        </label>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Additional notes about this lead..."
-          rows={3}
-          className="block w-full rounded-lg border border-border px-3 py-2.5 text-sm text-text placeholder-text-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary-ring focus:border-primary bg-surface"
-        />
-      </div>
+          <Input
+            label="Phone"
+            type="tel"
+            placeholder="+1 (555) 000-0000"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select
+              label="Source"
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+            >
+              {SOURCE_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {s.charAt(0) + s.slice(1).toLowerCase().replace("_", " ")}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              label="Status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {s.charAt(0) + s.slice(1).toLowerCase()}
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <Select
+            label="Assigned Agent"
+            value={assignedToUserId}
+            onChange={(e) => setAssignedToUserId(e.target.value)}
+          >
+            <option value="">Unassigned</option>
+            {agents.map((agent: { id: string; fullName: string }) => (
+              <option key={agent.id} value={agent.id}>
+                {agent.fullName}
+              </option>
+            ))}
+          </Select>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-medium text-text-secondary">
+              Notes
+            </label>
+            <textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Additional notes about this lead..."
+              rows={3}
+              className="block w-full rounded-lg border border-border px-3 py-2.5 text-sm text-text placeholder-text-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary-ring focus:border-primary bg-surface"
+            />
+          </div>
+        </>
+      )}
 
       <div className="flex items-center justify-end gap-3 pt-2">
         <Button type="button" variant="secondary" onClick={onCancel} disabled={isPending}>

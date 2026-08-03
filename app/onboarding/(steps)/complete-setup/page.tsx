@@ -106,7 +106,7 @@ export default function CompleteSetupPage() {
   const router = useRouter();
   const [error, setError] = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: ['onboarding-state'],
     queryFn: async () => {
       const res = await api.get('/onboarding');
@@ -119,7 +119,7 @@ export default function CompleteSetupPage() {
   const { mutate: finalizeSetup, isPending: isFinishing } = useCompleteSetup();
 
   useEffect(() => {
-    if (isLoading || !data) return;
+    if (isLoading || isFetching || !data) return;
     if (data.status === 'COMPLETED' || data.currentStep === 'DONE') {
       router.replace('/dashboard');
       return;
@@ -128,7 +128,7 @@ export default function CompleteSetupPage() {
       const correctRoute = STEP_ROUTE[data.currentStep as string] || '/onboarding/business-details';
       router.replace(correctRoute);
     }
-  }, [data, isLoading, router]);
+  }, [data, isLoading, isFetching, router]);
 
   const handleCompleteSetup = () => {
     setError('');

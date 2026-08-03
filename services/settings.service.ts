@@ -16,6 +16,7 @@ interface OrganizationSettings {
   timezone: string;
   location: string;
   workingHours: any;
+  subscriptionTier?: string;
 }
 
 interface TeamInvitationRequest {

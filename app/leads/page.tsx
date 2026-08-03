@@ -7,6 +7,7 @@ import { useLeads } from "@/hooks/leads/useLeads";
 import { useCreateLead } from "@/hooks/leads/useCreateLead";
 import { useUpdateLead } from "@/hooks/leads/useUpdateLead";
 import { useDeleteLead } from "@/hooks/leads/useDeleteLead";
+import { useImportLeads } from "@/hooks/leads/useImportLeads";
 import { useAgents } from "@/hooks/leads/useAgents";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/Button";
 
 import { LeadDialog } from "@/components/leads/LeadDialog";
 import { LeadForm } from "@/components/leads/LeadForm";
+import { ImportLeadDialog } from "@/components/leads/ImportLeadDialog";
 import { DeleteLeadDialog } from "@/components/leads/DeleteLeadDialog";
 
 const STATUS_OPTIONS = ["NEW", "CONTACTED", "QUALIFIED", "CONVERTED", "LOST"];
@@ -69,7 +71,7 @@ function TrashIcon({ className }: { className?: string }) {
   );
 }
 
-function EmptyState({ onAdd }: { onAdd: () => void }) {
+function EmptyState({ onAdd, showAdd }: { onAdd: () => void; showAdd: boolean }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-full bg-border-light">
@@ -78,13 +80,17 @@ function EmptyState({ onAdd }: { onAdd: () => void }) {
         </svg>
       </div>
       <p className="mt-3 text-sm font-medium text-text">No leads found</p>
-      <p className="mt-1 text-sm text-text-muted">
-        Get started by adding your first lead.
-      </p>
-      <Button onClick={onAdd} className="mt-4 gap-1.5">
-        <PlusIcon className="h-4 w-4" />
-        Add Lead
-      </Button>
+      {showAdd && (
+        <>
+          <p className="mt-1 text-sm text-text-muted">
+            Get started by adding your first lead.
+          </p>
+          <Button onClick={onAdd} className="mt-4 gap-1.5">
+            <PlusIcon className="h-4 w-4" />
+            Add Lead
+          </Button>
+        </>
+      )}
     </div>
   );
 }
@@ -116,12 +122,14 @@ export default function LeadsPage() {
   const createLeadMutation = useCreateLead();
   const updateLeadMutation = useUpdateLead();
   const deleteLeadMutation = useDeleteLead();
+  const importLeadMutation = useImportLeads();
 
   const leads = data?.data?.leads || [];
   const meta = data?.data?.meta;
   const agents = agentsData?.data || [];
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; fullName: string } | null>(null);
 
   function handleAssign(leadId: string, agentId: string) {
@@ -134,6 +142,25 @@ export default function LeadsPage() {
         setCreateOpen(false);
       },
     });
+  }
+
+  function handleImport(file: File, columnMapping: Record<string, string>) {
+    importLeadMutation.mutate(
+      { file, columnMapping },
+      {
+        onSuccess: (res) => {
+          setImportOpen(false);
+          const summary = res?.data;
+          const message =
+            summary && typeof summary.imported === "number"
+              ? `Imported ${summary.imported} lead${summary.imported === 1 ? "" : "s"}${
+                  summary.failed ? `, ${summary.failed} failed` : ""
+                }`
+              : "Leads imported successfully";
+          alert(message);
+        },
+      },
+    );
   }
 
   function handleDeleteConfirm() {
@@ -160,10 +187,24 @@ export default function LeadsPage() {
               {meta?.total ?? 0} total lead{meta?.total === 1 ? "" : "s"}
             </p>
           </div>
-          <Button onClick={() => setCreateOpen(true)} className="gap-1.5 self-start">
-            <PlusIcon className="h-4 w-4" />
-            Add Lead
-          </Button>
+          {isAdmin && (
+            <div className="flex items-center gap-2 self-start">
+              <Button
+                variant="secondary"
+                onClick={() => setImportOpen(true)}
+                className="gap-1.5"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+                Import
+              </Button>
+              <Button onClick={() => setCreateOpen(true)} className="gap-1.5">
+                <PlusIcon className="h-4 w-4" />
+                Add Lead
+              </Button>
+            </div>
+          )}
         </div>
 
         <div className="mb-4 flex flex-col gap-3 sm:flex-row">
@@ -204,7 +245,7 @@ export default function LeadsPage() {
           ) : isError ? (
             <ErrorState message={apiError?.response?.data?.message || "An unexpected error occurred."} />
           ) : leads.length === 0 ? (
-            <EmptyState onAdd={() => setCreateOpen(true)} />
+            <EmptyState onAdd={() => setCreateOpen(true)} showAdd={isAdmin} />
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -320,13 +361,22 @@ export default function LeadsPage() {
         title="Add Lead"
         description="Create a new lead in the system."
       >
-        <LeadForm
-          onSubmit={handleCreate}
-          onCancel={() => setCreateOpen(false)}
-          isPending={createLeadMutation.isPending}
-          mode="create"
-        />
+        {createOpen && (
+          <LeadForm
+            onSubmit={handleCreate}
+            onCancel={() => setCreateOpen(false)}
+            isPending={createLeadMutation.isPending}
+            mode="create"
+          />
+        )}
       </LeadDialog>
+
+      <ImportLeadDialog
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={handleImport}
+        isPending={importLeadMutation.isPending}
+      />
 
       <DeleteLeadDialog
         open={!!deleteTarget}

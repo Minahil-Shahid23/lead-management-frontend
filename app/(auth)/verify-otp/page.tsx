@@ -15,6 +15,17 @@ import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 const OTP_EXPIRY_SECONDS = 600;
 
+function otpStorageKey(userId: string, purpose: string) {
+  return `otpExpiresAt:${userId || "guest"}:${purpose || "register"}`;
+}
+
+function getRemainingSeconds(storageKey: string): number {
+  if (typeof window === "undefined") return OTP_EXPIRY_SECONDS;
+  const stored = Number(sessionStorage.getItem(storageKey));
+  if (!stored || Number.isNaN(stored)) return OTP_EXPIRY_SECONDS;
+  return Math.max(0, Math.floor((stored - Date.now()) / 1000));
+}
+
 function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -26,8 +37,12 @@ function VerifyOtpForm() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [timeLeft, setTimeLeft] = useState(OTP_EXPIRY_SECONDS);
-  const [isExpired, setIsExpired] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(() =>
+    getRemainingSeconds(otpStorageKey(userId, purpose)),
+  );
+  const [isExpired, setIsExpired] = useState(
+    () => getRemainingSeconds(otpStorageKey(userId, purpose)) <= 0,
+  );
 
   const verifyEmailMutation = useVerifyEmail();
   const resendMutation = useResendOtp();
@@ -35,15 +50,25 @@ function VerifyOtpForm() {
     verifyEmailMutation.isPending || resendMutation.isPending;
 
   useEffect(() => {
-    if (timeLeft <= 0) {
-      setIsExpired(true);
-      return;
+    const storageKey = otpStorageKey(userId, purpose);
+    if (typeof window !== "undefined" && !sessionStorage.getItem(storageKey)) {
+      sessionStorage.setItem(
+        storageKey,
+        String(Date.now() + OTP_EXPIRY_SECONDS * 1000),
+      );
     }
     const timer = setInterval(() => {
-      setTimeLeft((t) => t - 1);
+      const remaining = getRemainingSeconds(storageKey);
+      if (remaining <= 0) {
+        clearInterval(timer);
+        setTimeLeft(0);
+        setIsExpired(true);
+      } else {
+        setTimeLeft(remaining);
+      }
     }, 1000);
     return () => clearInterval(timer);
-  }, [timeLeft]);
+  }, [userId, purpose]);
 
   const handleVerify = useCallback(() => {
     if (!code || code.length !== 6) {
@@ -74,8 +99,6 @@ function VerifyOtpForm() {
           const { accessToken, refreshToken, user } = res.data;
 
           setAuth(user, accessToken, refreshToken);
-          localStorage.setItem('token', accessToken);
-          document.cookie = `token=${accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
 
           setSuccess("Verified successfully! Redirecting...");
 
@@ -123,19 +146,27 @@ function VerifyOtpForm() {
 
   const handleResend = useCallback(() => {
     const apiPurpose =
-      purpose === "register" || purpose === "setup"
-        ? "REGISTER"
-        : null;
+      purpose === "login"
+        ? "LOGIN"
+        : purpose === "register" || purpose === "setup"
+          ? "REGISTER"
+          : purpose === "forgot-password" || purpose === "forgotPassword"
+            ? "FORGOT_PASSWORD"
+            : null;
     if (!apiPurpose) {
       setError("Cannot resend code for this flow. Please go back and try again.");
       return;
     }
 
     resendMutation.mutate(
-      { userId, purpose: apiPurpose as "REGISTER" },
+      { userId, purpose: apiPurpose as "LOGIN" | "REGISTER" | "FORGOT_PASSWORD" },
       {
-        onSuccess: () => {
-          setTimeLeft(OTP_EXPIRY_SECONDS);
+        onSuccess: (res) => {
+          const expiryMs = res.data?.expiresAt
+            ? new Date(res.data.expiresAt).getTime()
+            : Date.now() + OTP_EXPIRY_SECONDS * 1000;
+          sessionStorage.setItem(otpStorageKey(userId, purpose), String(expiryMs));
+          setTimeLeft(Math.max(0, Math.floor((expiryMs - Date.now()) / 1000)));
           setIsExpired(false);
           setError("");
           setSuccess("A new code has been sent to your email.");

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
@@ -39,6 +40,8 @@ function TrashIcon() {
 }
 
 export default function LeadDetailPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
@@ -96,24 +99,26 @@ export default function LeadDetailPage() {
             Back to Leads
           </Button>
 
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => setEditOpen(true)}
-              className="gap-1.5"
-            >
-              <EditIcon />
-              Edit
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => setDeleteOpen(true)}
-              className="gap-1.5"
-            >
-              <TrashIcon />
-              Delete
-            </Button>
-          </div>
+          {isAdmin && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                onClick={() => setEditOpen(true)}
+                className="gap-1.5"
+              >
+                <EditIcon />
+                Edit
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => setDeleteOpen(true)}
+                className="gap-1.5"
+              >
+                <TrashIcon />
+                Delete
+              </Button>
+            </div>
+          )}
         </div>
 
         {success && (
@@ -150,20 +155,22 @@ export default function LeadDetailPage() {
         title="Edit Lead"
         description="Update lead information."
       >
-        <LeadForm
-          initialData={{
-            fullName: lead?.fullName,
-            email: lead?.email || "",
-            phone: lead?.phone || "",
-            source: lead?.source,
-            status: lead?.status,
-            assignedToUserId: lead?.assignedToUserId || "",
-          }}
-          onSubmit={handleEdit}
-          onCancel={() => setEditOpen(false)}
-          isPending={updateLeadMutation.isPending}
-          mode="edit"
-        />
+        {editOpen && lead && (
+          <LeadForm
+            initialData={{
+              fullName: lead.fullName,
+              email: lead.email || "",
+              phone: lead.phone || "",
+              source: lead.source,
+              status: lead.status,
+              assignedToUserId: lead.assignedToUserId || "",
+            }}
+            onSubmit={handleEdit}
+            onCancel={() => setEditOpen(false)}
+            isPending={updateLeadMutation.isPending}
+            mode="edit"
+          />
+        )}
       </LeadDialog>
 
       <DeleteLeadDialog

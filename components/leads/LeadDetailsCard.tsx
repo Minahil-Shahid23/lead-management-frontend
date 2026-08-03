@@ -1,7 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
+import { Alert } from "@/components/ui/Alert";
+import { useAuth } from "@/hooks/useAuth";
 import { useLeadDetail } from "@/hooks/leads/useLeadActivity";
+import { useUpdateLead } from "@/hooks/leads/useUpdateLead";
+
+const STATUS_OPTIONS = ["NEW", "CONTACTED", "QUALIFIED", "CONVERTED", "LOST"] as const;
 
 const STATUS_STYLES: Record<string, string> = {
   NEW: "bg-primary-light text-primary",
@@ -30,7 +36,11 @@ interface LeadDetailsCardProps {
 }
 
 export function LeadDetailsCard({ leadId }: LeadDetailsCardProps) {
+  const { user } = useAuth();
+  const canChangeStatus = user?.role === "ADMIN" || user?.role === "SALES_AGENT";
   const { data: leadData, isLoading, isError } = useLeadDetail(leadId);
+  const updateStatusMutation = useUpdateLead();
+  const [statusFeedback, setStatusFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const lead = leadData?.data;
 
   if (isLoading) {
@@ -49,11 +59,54 @@ export function LeadDetailsCard({ leadId }: LeadDetailsCardProps) {
     );
   }
 
+  function handleStatusChange(e: React.ChangeEvent<HTMLSelectElement>) {
+    const nextStatus = e.target.value;
+    if (nextStatus === lead.status) return;
+    setStatusFeedback(null);
+    updateStatusMutation.mutate(
+      { id: leadId as string, data: { status: nextStatus } },
+      {
+        onSuccess: () => {
+          setStatusFeedback({ type: "success", message: "Status updated successfully" });
+        },
+        onError: (err: unknown) => {
+          const apiErr = err as { response?: { data?: { message?: string } } };
+          setStatusFeedback({
+            type: "error",
+            message: apiErr?.response?.data?.message || "Failed to update status",
+          });
+        },
+      },
+    );
+  }
+
   const infoRows = [
     { label: "Email", value: lead.email || "—" },
     { label: "Phone", value: lead.phone || "—" },
     { label: "Source", value: SOURCE_LABELS[lead.source as string] || lead.source || "—" },
-    { label: "Status", value: <StatusBadge status={lead.status} /> },
+    {
+      label: "Status",
+      value: canChangeStatus ? (
+        <div className="flex items-center justify-end gap-2">
+          <select
+            value={lead.status}
+            onChange={handleStatusChange}
+            disabled={updateStatusMutation.isPending}
+            aria-label="Status"
+            className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs font-medium text-text focus:outline-none focus:ring-2 focus:ring-primary-ring disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s.charAt(0) + s.slice(1).toLowerCase()}
+              </option>
+            ))}
+          </select>
+          {updateStatusMutation.isPending && <LoadingSpinner size="sm" />}
+        </div>
+      ) : (
+        <StatusBadge status={lead.status} />
+      ),
+    },
     {
       label: "Assigned To",
       value: lead.assignedTo ? lead.assignedTo.fullName : "Unassigned",
@@ -81,6 +134,16 @@ export function LeadDetailsCard({ leadId }: LeadDetailsCardProps) {
           </div>
         ))}
       </dl>
+
+      {statusFeedback && (
+        <div className="pt-4">
+          <Alert
+            type={statusFeedback.type}
+            message={statusFeedback.message}
+            onClose={() => setStatusFeedback(null)}
+          />
+        </div>
+      )}
     </div>
   );
 }

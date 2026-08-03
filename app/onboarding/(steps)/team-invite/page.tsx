@@ -77,10 +77,12 @@ export default function OnboardingInvitePage() {
     try {
       await api.post('/onboarding/team', { invites: [] });
       queryClient.invalidateQueries({ queryKey: ['onboarding-state'] });
+      router.push('/onboarding/payment');
     } catch {
-      // ignore
+      // If the API fails, the onboarding state won't advance,
+      // so the next page's guard will redirect back. Stay here.
+      setError('Failed to proceed. Please try again.');
     }
-    router.push('/onboarding/payment');
   };
 
   if (authLoading) {

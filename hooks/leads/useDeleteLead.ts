@@ -10,6 +10,8 @@ export function useDeleteLead() {
     mutationFn: (id: string) => deleteLead(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["leads"] });
+      queryClient.invalidateQueries({ queryKey: ["lead"] });
+      queryClient.invalidateQueries({ queryKey: ["lead-activity"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });

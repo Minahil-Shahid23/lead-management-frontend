@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+function withNoStore(res: NextResponse) {
+  res.headers.set("Cache-Control", "no-store, no-cache, max-age=0, must-revalidate");
+  res.headers.set("Pragma", "no-cache");
+  res.headers.set("Expires", "0");
+  return res;
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -16,11 +23,11 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/reset-password") ||
     pathname.startsWith("/verify-reset")
   ) {
-    return NextResponse.next();
+    return withNoStore(NextResponse.next());
   }
 
   if (!token) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return withNoStore(NextResponse.redirect(new URL("/login", request.url)));
   }
 
   try {
@@ -30,7 +37,7 @@ export async function proxy(request: NextRequest) {
     const userRole = decoded.role;
 
     if (userRole === "SALES_AGENT" && pathname.startsWith("/onboarding")) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+      return withNoStore(NextResponse.redirect(new URL("/dashboard", request.url)));
     }
 
     if (userRole === "ADMIN") {
@@ -45,26 +52,34 @@ export async function proxy(request: NextRequest) {
         onboardingStatus === "COMPLETED" &&
         pathname.startsWith("/onboarding")
       ) {
-        return NextResponse.redirect(new URL("/dashboard", request.url));
+        return withNoStore(NextResponse.redirect(new URL("/dashboard", request.url)));
       }
 
       if (
+        onboardingStatus &&
         onboardingStatus !== "COMPLETED" &&
         pathname.startsWith("/dashboard")
       ) {
-        return NextResponse.redirect(
-          new URL("/onboarding/business-details", request.url),
+        return withNoStore(
+          NextResponse.redirect(
+            new URL("/onboarding/business-details", request.url),
+          ),
         );
       }
     }
   } catch (error) {
     console.error("Proxy evaluation failed:", error);
-    return NextResponse.redirect(new URL("/login", request.url));
+    return withNoStore(NextResponse.redirect(new URL("/login", request.url)));
   }
 
-  return NextResponse.next();
+  return withNoStore(NextResponse.next());
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/onboarding/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/onboarding/:path*",
+    "/leads/:path*",
+    "/settings/:path*",
+  ],
 };

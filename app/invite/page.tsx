@@ -232,7 +232,8 @@ export default function InvitePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (user?.role !== "ADMIN") {
+    if (!user) return;
+    if (user.role !== "ADMIN") {
       router.replace("/dashboard");
     }
   }, [user, router]);
