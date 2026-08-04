@@ -92,13 +92,13 @@ function VerifyOtpForm() {
       { userId, code },
       {
         onSuccess: async (res) => {
-          if (!res.data) {
+          if (!res.data?.user) {
             setError("Verification failed: no data received");
             return;
           }
-          const { accessToken, refreshToken, user } = res.data;
+          const { user } = res.data;
 
-          setAuth(user, accessToken, refreshToken);
+          setAuth(user);
 
           setSuccess("Verified successfully! Redirecting...");
 

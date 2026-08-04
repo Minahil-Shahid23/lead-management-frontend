@@ -343,8 +343,13 @@ function AcceptInviteForm() {
         fullName: fullName.trim(),
         ...(phone && { phone }),
       });
-      setSuccess("Account created successfully! Redirecting to login...");
-      setTimeout(() => router.push("/login"), 2000);
+      if (invitedRole === "ADMIN") {
+        setSuccess("Account created successfully! Redirecting to sign up...");
+        setTimeout(() => router.push("/setup"), 2000);
+      } else {
+        setSuccess("Account created successfully! Redirecting to login...");
+        setTimeout(() => router.push("/login"), 2000);
+      }
     } catch (err: unknown) {
       const apiErr = err as {
         response?: { data?: { message?: string } };

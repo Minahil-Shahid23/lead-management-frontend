@@ -12,16 +12,14 @@ export const useLogout = () => {
   return useMutation({
     mutationFn: logoutUser,
     onSuccess: () => {
-      document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      localStorage.removeItem("token");
+      // The server clears the httpOnly access/refresh/CSRF cookies; JS cannot
+      // (and no longer needs to) clear them client-side.
       useAuthStore.getState().clearAuth();
       queryClient.clear();
       router.replace("/login");
     },
     onError: (error) => {
       console.error("Logout failed:", error);
-      document.cookie = "token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-      localStorage.removeItem("token");
       useAuthStore.getState().clearAuth();
       queryClient.clear();
       router.replace("/login");

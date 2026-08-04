@@ -11,7 +11,7 @@ function withNoStore(res: NextResponse) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  const token = request.cookies.get("token")?.value;
+  const token = request.cookies.get("accessToken")?.value;
 
   if (
     pathname.startsWith("/login") ||
@@ -42,7 +42,7 @@ export async function proxy(request: NextRequest) {
 
     if (userRole === "ADMIN") {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/onboarding`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { cookie: request.headers.get("cookie") ?? "" },
       });
 
       const resData = await res.json();

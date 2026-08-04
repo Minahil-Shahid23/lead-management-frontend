@@ -3,10 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/store/auth-store";
-import {
-  refreshToken as refreshTokenApi,
-} from "@/services/auth.services";
-import { setAccessToken } from "@/lib/axios";
+import type { User } from "@/types/auth";
 import { api } from "@/lib/axios";
 
 export function useAuth() {
@@ -14,12 +11,10 @@ export function useAuth() {
 
   return {
     user: state.user,
-    accessToken: state.accessToken,
-    refreshToken: state.refreshToken,
     isAuthenticated: state.isAuthenticated,
     isLoading: state.isLoading,
     setAuth: state.setAuth,
-    setTokens: state.setTokens,
+    setUser: state.setUser,
     clearAuth: state.clearAuth,
   };
 }
@@ -29,24 +24,10 @@ export function useSessionRestore() {
 
   useEffect(() => {
     const restore = async () => {
-      const storedRefreshToken = sessionStorage.getItem("refreshToken");
-      if (!storedRefreshToken) {
-        setLoading(false);
-        return;
-      }
-
       try {
-        const response = await refreshTokenApi({
-          refreshToken: storedRefreshToken,
-        });
-        const newAccess = response.data?.accessToken;
-        const newRefresh = response.data?.refreshToken;
-
-        if (!newAccess || !newRefresh) return;
-
-        setAccessToken(newAccess);
-        sessionStorage.setItem("refreshToken", newRefresh);
-
+        // Session state lives in httpOnly cookies only. A 401 here is handled by
+        // the axios interceptor, which silently tries /auth/refresh and retries
+        // this request; if refresh fails it clears auth and redirects to /login.
         const userRes = await api.get<{
           success: boolean;
           data: {
@@ -62,22 +43,18 @@ export function useSessionRestore() {
         const userData = userRes.data?.data;
         if (!userData) return;
 
-        setAuth(
-          {
-            id: userData.id,
-            email: userData.email,
-            fullName: userData.fullName,
-            role: userData.role,
-            isEmailVerified: userData.isActive,
-            lastLoginAt: null,
-            organizationId: userData.organizationId,
-          },
-          newAccess,
-          newRefresh,
-        );
+        const user: User = {
+          id: userData.id,
+          email: userData.email,
+          fullName: userData.fullName,
+          role: userData.role,
+          isEmailVerified: userData.isActive,
+          lastLoginAt: null,
+          organizationId: userData.organizationId,
+        };
+
+        setAuth(user);
       } catch {
-        sessionStorage.removeItem("refreshToken");
-        setAccessToken(null);
         setLoading(false);
       }
     };
