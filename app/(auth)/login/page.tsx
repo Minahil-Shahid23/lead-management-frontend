@@ -1,43 +1,43 @@
 "use client";
 
-import { useState, FormEvent, useEffect } from "react";
+import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useLogin } from "@/hooks/useLogin";
-import { useGuestGuard } from "@/hooks/useAuth";
-import { getSetupStatus } from "@/services/auth.services";
+import { useGuestGuard, useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/axios";
+import { STEP_ROUTE } from "@/lib/onboarding-steps";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
+function MailIcon() {
+  return (
+    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { isLoading: authLoading } = useGuestGuard();
-  const [checkingSetup, setCheckingSetup] = useState(true);
+  const { setAuth } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const loginMutation = useLogin();
 
-  useEffect(() => {
-    const check = async () => {
-      try {
-        const res = await getSetupStatus();
-        if (!res.data.setupComplete) {
-          router.replace("/setup");
-          return;
-        }
-      } catch {
-        router.replace("/setup");
-        return;
-      }
-      setCheckingSetup(false);
-    };
-    check();
-  }, [router]);
-
-  if (authLoading || checkingSetup) {
+  if (authLoading) {
     return (
       <div className="flex justify-center py-8">
         <LoadingSpinner />
@@ -65,11 +65,28 @@ export default function LoginPage() {
     loginMutation.mutate(
       { email: email.trim().toLowerCase(), password },
       {
-        onSuccess: (res) => {
-          if (res.data?.userId) {
-            router.push(
-              `/verify-otp?userId=${res.data.userId}&purpose=login`,
-            );
+        onSuccess: async (res) => {
+          if (!res.data) {
+            setError("Login failed: no data received");
+            return;
+          }
+          const { accessToken, refreshToken, user } = res.data;
+
+          setAuth(user, accessToken, refreshToken);
+          localStorage.setItem('token', accessToken);
+          document.cookie = `token=${accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
+
+          try {
+            const onboardingRes = await api.get('/onboarding');
+            const onboarding = onboardingRes.data?.data;
+            if (onboarding.status === 'COMPLETED' || onboarding.currentStep === 'DONE') {
+              router.push('/dashboard');
+            } else {
+              const route = STEP_ROUTE[onboarding.currentStep as string] || '/onboarding/business-details';
+              router.push(route);
+            }
+          } catch {
+            router.push('/dashboard');
           }
         },
         onError: (err: unknown) => {
@@ -93,56 +110,61 @@ export default function LoginPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {error && (
-        <Alert type="error" message={error} onClose={() => setError("")} />
-      )}
-
-      <Input
-        label="Email"
-        type="email"
-        placeholder="example@gmail.com"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        autoComplete="email"
-        required
-      />
-
-      <div>
-        <Input
-          label="Password"
-          isPassword
-          placeholder="Enter your password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-          required
-        />
-        {/* Password input ke just neeche right side par link */}
-        <div className="flex justify-end mt-1.5">
-          <Link 
-            href="/forgot-password" 
-            className="text-xs font-medium text-blue-600 hover:text-blue-500 hover:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
+    <div>
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-text">Welcome back</h1>
+        <p className="mt-1.5 text-sm text-text-secondary">
+          Sign in to keep your leads moving.
+        </p>
       </div>
 
-      <Button
-        type="submit"
-        fullWidth
-        isLoading={loginMutation.isPending}
-      >
-        Sign In
-      </Button>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <Alert type="error" message={error} onClose={() => setError("")} />
+        )}
 
-      <p className="text-center text-sm text-gray-500">
-        Don&apos;t have an account?{" "}
-        <Link href="/register" className="font-medium text-blue-600 hover:text-blue-500">
-          Create one
-        </Link>
-      </p>
-    </form>
+        <Input
+          label="Email"
+          type="email"
+          placeholder="you@company.com"
+          leftIcon={<MailIcon />}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          autoComplete="email"
+          required
+        />
+
+        <div>
+          <Input
+            label="Password"
+            isPassword
+            placeholder="Enter your password"
+            leftIcon={<LockIcon />}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+          <div className="flex justify-end mt-1.5">
+            <Link
+              href="/forgot-password"
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              Forgot password?
+            </Link>
+          </div>
+        </div>
+
+        <Button type="submit" fullWidth isLoading={loginMutation.isPending}>
+          Sign In
+        </Button>
+
+        <p className="text-center text-sm text-text-muted">
+          <Link href="/setup" className="font-medium text-primary hover:underline">
+            Create a new organization
+          </Link>
+        </p>
+      </form>
+    </div>
   );
 }

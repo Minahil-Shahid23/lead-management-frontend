@@ -4,18 +4,20 @@ import { ButtonHTMLAttributes, forwardRef } from "react";
 import { LoadingSpinner } from "./LoadingSpinner";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "ghost" | "destructive";
   isLoading?: boolean;
   fullWidth?: boolean;
 }
 
 const variantStyles = {
   primary:
-    "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500 disabled:bg-blue-400",
+    "bg-primary text-white hover:bg-primary-hover focus:ring-primary-ring disabled:bg-text-muted",
   secondary:
-    "bg-gray-200 text-gray-900 hover:bg-gray-300 focus:ring-gray-400 disabled:bg-gray-100 disabled:text-gray-400",
+    "bg-border-light text-text hover:bg-border focus:ring-border disabled:bg-border-light disabled:text-text-muted",
   ghost:
-    "bg-transparent text-blue-600 hover:bg-blue-50 focus:ring-blue-500",
+    "bg-transparent text-primary hover:bg-primary-light focus:ring-primary-ring",
+  destructive:
+    "bg-error text-white hover:bg-red-700 focus:ring-error disabled:bg-text-muted",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

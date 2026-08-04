@@ -1,10 +1,13 @@
+
 "use client";
 
 import { Suspense, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useVerifyEmail } from "@/hooks/useVerifyEmail";
-import { useVerifyLogin } from "@/hooks/useVerifyLogin";
+import { useResendOtp } from "@/hooks/useResendOtp";
 import { useAuth } from "@/hooks/useAuth";
+import { api } from "@/lib/axios";
+import { STEP_ROUTE } from "@/lib/onboarding-steps";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
@@ -17,6 +20,7 @@ function VerifyOtpForm() {
   const searchParams = useSearchParams();
   const userId = searchParams.get("userId") || "";
   const purpose = searchParams.get("purpose") || "";
+  const emailFailed = searchParams.get("emailFailed") === "true";
   const { setAuth, isLoading: authLoading } = useAuth();
 
   const [code, setCode] = useState("");
@@ -26,9 +30,9 @@ function VerifyOtpForm() {
   const [isExpired, setIsExpired] = useState(false);
 
   const verifyEmailMutation = useVerifyEmail();
-  const verifyLoginMutation = useVerifyLogin();
+  const resendMutation = useResendOtp();
   const isPending =
-    verifyEmailMutation.isPending || verifyLoginMutation.isPending;
+    verifyEmailMutation.isPending || resendMutation.isPending;
 
   useEffect(() => {
     if (timeLeft <= 0) {
@@ -57,17 +61,36 @@ function VerifyOtpForm() {
 
     setError("");
 
-    const mutation =
-      purpose === "login" ? verifyLoginMutation : verifyEmailMutation;
+    const mutation = verifyEmailMutation;
 
     mutation.mutate(
       { userId, code },
       {
-        onSuccess: (res) => {
+        onSuccess: async (res) => {
+          if (!res.data) {
+            setError("Verification failed: no data received");
+            return;
+          }
           const { accessToken, refreshToken, user } = res.data;
+
           setAuth(user, accessToken, refreshToken);
+          localStorage.setItem('token', accessToken);
+          document.cookie = `token=${accessToken}; path=/; max-age=86400; SameSite=Lax; Secure`;
+
           setSuccess("Verified successfully! Redirecting...");
-          setTimeout(() => router.push("/dashboard"), 1000);
+
+          try {
+            const onboardingRes = await api.get('/onboarding');
+            const onboarding = onboardingRes.data?.data;
+            if (onboarding.status === 'COMPLETED' || onboarding.currentStep === 'DONE') {
+              router.push('/dashboard');
+            } else {
+              const route = STEP_ROUTE[onboarding.currentStep as string] || '/onboarding/business-details';
+              router.push(route);
+            }
+          } catch {
+            router.push('/dashboard');
+          }
         },
         onError: (err: unknown) => {
           const apiErr = err as {
@@ -94,10 +117,40 @@ function VerifyOtpForm() {
     purpose,
     isExpired,
     verifyEmailMutation,
-    verifyLoginMutation,
     setAuth,
     router,
   ]);
+
+  const handleResend = useCallback(() => {
+    const apiPurpose =
+      purpose === "register" || purpose === "setup"
+        ? "REGISTER"
+        : null;
+    if (!apiPurpose) {
+      setError("Cannot resend code for this flow. Please go back and try again.");
+      return;
+    }
+
+    resendMutation.mutate(
+      { userId, purpose: apiPurpose as "REGISTER" },
+      {
+        onSuccess: () => {
+          setTimeLeft(OTP_EXPIRY_SECONDS);
+          setIsExpired(false);
+          setError("");
+          setSuccess("A new code has been sent to your email.");
+        },
+        onError: (err: unknown) => {
+          const apiErr = err as {
+            response?: { data?: { message?: string } };
+          };
+          setError(
+            apiErr?.response?.data?.message || "Failed to resend code. Try again.",
+          );
+        },
+      },
+    );
+  }, [userId, purpose, resendMutation]);
 
   function formatTime(seconds: number): string {
     const m = Math.floor(seconds / 60);
@@ -128,53 +181,76 @@ function VerifyOtpForm() {
   }
 
   return (
-    <div className="space-y-6">
-      {error && (
-        <Alert type="error" message={error} onClose={() => setError("")} />
-      )}
-      {success && <Alert type="success" message={success} />}
-
-      <div className="text-center">
-        <h2 className="text-lg font-semibold text-gray-900">
-          {purpose === "login" ? "Verify Login" : "Verify Email"}
-        </h2>
-        <p className="mt-1 text-sm text-gray-500">
-          Enter the 6-digit code sent to your email
+    <div>
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-text">
+          {purpose === "login" ? "Verify it's you" : "Verify your email"}
+        </h1>
+        <p className="mt-1.5 text-sm text-text-secondary">
+          {purpose === "setup"
+            ? emailFailed
+              ? "Enter the 6-digit code to complete setup."
+              : "Enter the code sent to your admin email to complete setup."
+            : "Enter the 6-digit code we sent to your email."}
         </p>
       </div>
 
-      <OtpInput
-        value={code}
-        onChange={(val) => {
-          setCode(val);
-          setError("");
-        }}
-        error={error}
-        disabled={isPending || !!success}
-      />
-
-      <div className="text-center">
-        {isExpired ? (
-          <p className="text-sm text-red-600">Code expired</p>
-        ) : (
-          <p className="text-sm text-gray-500">
-            Code expires in{" "}
-            <span className="font-medium text-gray-700">
-              {formatTime(timeLeft)}
-            </span>
-          </p>
+      <div className="space-y-6">
+        {emailFailed && (
+          <Alert
+            type="warning"
+            message="Your account was created, but the verification email could not be sent. Please check your connection and use 'Resend code' to try again."
+          />
         )}
-      </div>
+        {error && (
+          <Alert type="error" message={error} onClose={() => setError("")} />
+        )}
+        {success && <Alert type="success" message={success} />}
 
-      <Button
-        type="button"
-        fullWidth
-        onClick={handleVerify}
-        isLoading={isPending}
-        disabled={code.length !== 6 || isExpired || !!success}
-      >
-        Verify Code
-      </Button>
+        <OtpInput
+          value={code}
+          onChange={(val) => {
+            setCode(val);
+            setError("");
+          }}
+          error={error}
+          disabled={isPending || !!success}
+        />
+
+        <div className="text-center">
+          {isExpired ? (
+            <p className="text-sm text-error">Code expired</p>
+          ) : (
+            <p className="text-sm text-text-muted">
+              Code expires in{" "}
+              <span className="font-medium text-text">
+                {formatTime(timeLeft)}
+              </span>
+            </p>
+          )}
+        </div>
+
+        <Button
+          type="button"
+          fullWidth
+          onClick={handleVerify}
+          isLoading={isPending}
+          disabled={code.length !== 6 || isExpired || !!success}
+        >
+          Verify Code
+        </Button>
+
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resendMutation.isPending || !!success}
+            className="text-sm font-medium text-primary hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {resendMutation.isPending ? "Sending..." : "Resend code"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

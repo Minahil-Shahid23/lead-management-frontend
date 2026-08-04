@@ -2,6 +2,8 @@ import { api } from "@/lib/axios";
 
 import type {
   ApiResponse,
+} from "@/types/api";
+import type {
   CreateInvitationRequest,
   Invitation,
   ValidateInvitationResponse,

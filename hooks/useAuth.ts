@@ -39,8 +39,10 @@ export function useSessionRestore() {
         const response = await refreshTokenApi({
           refreshToken: storedRefreshToken,
         });
-        const newAccess = response.data.accessToken;
-        const newRefresh = response.data.refreshToken;
+        const newAccess = response.data?.accessToken;
+        const newRefresh = response.data?.refreshToken;
+
+        if (!newAccess || !newRefresh) return;
 
         setAccessToken(newAccess);
         sessionStorage.setItem("refreshToken", newRefresh);
@@ -56,7 +58,9 @@ export function useSessionRestore() {
           };
         }>("/users/me");
 
-        const userData = userRes.data.data;
+        const userData = userRes.data?.data;
+        if (!userData) return;
+
         setAuth(
           {
             id: userData.id,

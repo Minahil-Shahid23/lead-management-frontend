@@ -7,27 +7,6 @@ export interface User {
   lastLoginAt: string | null;
 }
 
-export interface ApiResponse<T> {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data: T;
-  timestamp: string;
-}
-
-/* Register */
-
-export interface RegisterRequest {
-  fullName: string;
-  email: string;
-  password: string;
-}
-
-export interface RegisterResponse {
-  userId: string;
-  message: string;
-}
-
 /* Login */
 
 export interface LoginRequest {
@@ -36,8 +15,9 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  userId: string;
-  message: string;
+  accessToken: string;
+  refreshToken: string;
+  user: User;
 }
 
 /* OTP Verification */
@@ -49,8 +29,6 @@ export interface OtpVerificationRequest {
 
 export type VerifyEmailRequest = OtpVerificationRequest;
 
-export type VerifyLoginOtpRequest = OtpVerificationRequest;
-
 /* Auth Success Response */
 
 export interface AuthTokensResponse {
@@ -60,8 +38,6 @@ export interface AuthTokensResponse {
 }
 
 export type VerifyEmailResponse = AuthTokensResponse;
-
-export type VerifyLoginOtpResponse = AuthTokensResponse;
 
 /* Refresh Token */
 
@@ -86,14 +62,28 @@ export interface SetupRequest {
   email: string;
   password: string;
   fullName: string;
+  phone?: string;
 }
 
 export interface SetupResponse {
+  userId: string;
+  emailSent: boolean;
   message: string;
 }
 
 export interface SetupStatusResponse {
   setupComplete: boolean;
+}
+
+/* Resend OTP */
+
+export interface ResendOtpRequest {
+  userId: string;
+  purpose: "LOGIN" | "REGISTER" | "FORGOT_PASSWORD";
+}
+
+export interface ResendOtpResponse {
+  message: string;
 }
 
 /* Invitations */
@@ -127,6 +117,7 @@ export interface AcceptInvitationRequest {
   token: string;
   password: string;
   fullName: string;
+  phone?: string;
 }
 
 export interface AcceptInvitationResponse {
