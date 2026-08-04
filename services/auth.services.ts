@@ -8,9 +8,6 @@ import type {
   LoginResponse,
   VerifyEmailRequest,
   VerifyEmailResponse,
-  RefreshRequest,
-  RefreshResponse,
-  LogoutRequest,
   SetupRequest,
   SetupResponse,
   SetupStatusResponse,
@@ -38,20 +35,13 @@ export const verifyEmail = async (
   return response.data;
 };
 
-export const refreshToken = async (
-  data: RefreshRequest,
-): Promise<ApiResponse<RefreshResponse>> => {
-  const response = await api.post<ApiResponse<RefreshResponse>>(
-    "/auth/refresh",
-    data,
-  );
+export const refreshToken = async (): Promise<ApiResponse<null>> => {
+  const response = await api.post<ApiResponse<null>>("/auth/refresh");
   return response.data;
 };
 
-export const logoutUser = async (
-  data: LogoutRequest,
-): Promise<ApiResponse<null>> => {
-  const response = await api.post<ApiResponse<null>>("/auth/logout", data);
+export const logoutUser = async (): Promise<ApiResponse<null>> => {
+  const response = await api.post<ApiResponse<null>>("/auth/logout");
   return response.data;
 };
 
@@ -83,8 +73,8 @@ export const resendOtp = async (
 
 export const forgotPassword = async (
   email: string,
-): Promise<ApiResponse<{ userId: string; message: string }>> => {
-  const response = await api.post<ApiResponse<{ userId: string; message: string }>>(
+): Promise<ApiResponse<{ userId: string; message: string; expiresAt?: string }>> => {
+  const response = await api.post<ApiResponse<{ userId: string; message: string; expiresAt?: string }>>(
     "/auth/forgot-password",
     { email },
   );

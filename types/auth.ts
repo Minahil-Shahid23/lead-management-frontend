@@ -5,8 +5,8 @@ export interface User {
   role: "ADMIN" | "SALES_AGENT";
   isEmailVerified: boolean;
   lastLoginAt: string | null;
+  organizationId: string | null;
 }
-
 /* Login */
 
 export interface LoginRequest {
@@ -15,8 +15,6 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  accessToken: string;
-  refreshToken: string;
   user: User;
 }
 
@@ -32,29 +30,10 @@ export type VerifyEmailRequest = OtpVerificationRequest;
 /* Auth Success Response */
 
 export interface AuthTokensResponse {
-  accessToken: string;
-  refreshToken: string;
   user: User;
 }
 
 export type VerifyEmailResponse = AuthTokensResponse;
-
-/* Refresh Token */
-
-export interface RefreshRequest {
-  refreshToken: string;
-}
-
-export interface RefreshResponse {
-  accessToken: string;
-  refreshToken: string;
-}
-
-/* Logout */
-
-export interface LogoutRequest {
-  refreshToken: string;
-}
 
 /* Setup Wizard */
 
@@ -68,6 +47,7 @@ export interface SetupRequest {
 export interface SetupResponse {
   userId: string;
   emailSent: boolean;
+  expiresAt?: string;
   message: string;
 }
 
@@ -84,6 +64,7 @@ export interface ResendOtpRequest {
 
 export interface ResendOtpResponse {
   message: string;
+  expiresAt?: string;
 }
 
 /* Invitations */

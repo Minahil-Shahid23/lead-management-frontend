@@ -48,16 +48,9 @@ export const inviteTeam = async (
 export const processPayment = async (
   data: PaymentRequest,
 ): Promise<ApiResponse<PaymentResponse>> => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-  
   const response = await api.post<ApiResponse<PaymentResponse>>(
     "/onboarding/payment",
     data,
-    {
-      headers: {
-        Authorization: token ? `Bearer ${token}` : "",
-      },
-    }
   );
   return response.data;
 };
@@ -65,38 +58,26 @@ export const processPayment = async (
 export const createCheckoutSession = async (
   data: CheckoutSessionRequest,
 ): Promise<ApiResponse<CheckoutSessionResponse>> => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const response = await api.post<ApiResponse<CheckoutSessionResponse>>(
     "/onboarding/payment/checkout-session",
     data,
-    {
-      headers: { Authorization: token ? `Bearer ${token}` : "" },
-    }
   );
   return response.data;
 };
 
 // ⏭️ Skip Payment
 export const skipPayment = async (): Promise<ApiResponse<SkipPaymentResponse>> => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const response = await api.post<ApiResponse<SkipPaymentResponse>>(
     "/onboarding/payment/skip",
     {},
-    {
-      headers: { Authorization: token ? `Bearer ${token}` : "" },
-    }
   );
   return response.data;
 };
 
 export const completeSetup = async (): Promise<ApiResponse<CompleteSetupResponse>> => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
   const response = await api.post<ApiResponse<CompleteSetupResponse>>(
     "/onboarding/complete",
     {},
-    {
-      headers: { Authorization: token ? `Bearer ${token}` : "" },
-    }
   );
   return response.data;
 };
